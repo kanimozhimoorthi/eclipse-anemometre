@@ -65,14 +65,14 @@ export class NetworkSystem {
 
       let flow = 0;
       if (fwdDrive >= revDrive) {
-        const pressure = clamp((a.rawIntakeSpeed - 18) * edge.weight * (0.35 + fwdDrive), -6, 22);
+        const pressure = clamp(Math.max(0, a.rawIntakeSpeed - 14) * edge.weight * (0.35 + fwdDrive), 0, 22);
         b.networkDelta += pressure;
-        a.networkDelta -= pressure * 0.18;
+        a.networkDelta -= pressure * 0.14;
         flow = pressure;
       } else {
-        const pressure = clamp((b.rawIntakeSpeed - 18) * edge.weight * (0.35 + revDrive), -6, 22);
+        const pressure = clamp(Math.max(0, b.rawIntakeSpeed - 14) * edge.weight * (0.35 + revDrive), 0, 22);
         a.networkDelta += pressure;
-        b.networkDelta -= pressure * 0.18;
+        b.networkDelta -= pressure * 0.14;
         flow = -pressure;
       }
 

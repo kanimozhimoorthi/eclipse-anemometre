@@ -81,10 +81,15 @@ export function bootApp() {
     },
   });
 
-  // Refresh HUD during active gameplay
+  // Throttled HUD refresh during active gameplay (~16 Hz) for smooth mobile & desktop performance
+  let hudRefreshAccum = 0;
   game.registerSystem({
-    update: () => {
-      ui.refreshHud();
+    update: (dt) => {
+      hudRefreshAccum += dt;
+      if (hudRefreshAccum >= 0.06) {
+        hudRefreshAccum = 0;
+        ui.refreshHud();
+      }
     },
   });
 
