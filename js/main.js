@@ -13,6 +13,7 @@ import { TideSystem } from './tideSystem.js';
 import { EclipseSystem } from './eclipseSystem.js';
 import { NetworkSystem } from './networkSystem.js';
 import { LevelManager } from './levelManager.js';
+import { SaveSystem } from './saveSystem.js';
 import { pointInCircle, distance } from './collision.js';
 
 export function bootApp() {
@@ -21,16 +22,18 @@ export function bootApp() {
     throw new Error('Missing #game-canvas element.');
   }
 
+  const saveSystem = new SaveSystem();
   const renderer = new Renderer(canvas);
   const input = new InputManager(canvas, renderer);
   const audio = new AudioSystem();
+  audio.settings = { ...saveSystem.data.settings };
   const game = new Game({ renderer, input });
 
   const tideSystem = new TideSystem({ enabled: false });
   const windSystem = new WindSystem({ baseSpeed: 42 });
   const eclipseSystem = new EclipseSystem({ enabled: false, zones: [] });
   const networkSystem = new NetworkSystem();
-  const levelManager = new LevelManager({ game, audio });
+  const levelManager = new LevelManager({ game, audio, saveSystem });
 
   game.setTideSystem(tideSystem);
   game.setEclipseSystem(eclipseSystem);
@@ -47,6 +50,7 @@ export function bootApp() {
   const ui = new UIManager({
     game,
     audio,
+    saveSystem,
     onStartLevel: (levelId) => levelManager.loadLevel(levelId),
     onCalibrate: () => levelManager.recordAdjustment(),
   });

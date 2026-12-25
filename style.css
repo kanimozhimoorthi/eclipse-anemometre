@@ -370,6 +370,37 @@ body {
   color: var(--wind-cyan);
 }
 
+.lvl-card-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.lvl-stars {
+  font-size: 0.85rem;
+  color: var(--solar-gold);
+  letter-spacing: 0.08em;
+}
+
+.lvl-score {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ok-emerald);
+}
+
+.level-card.is-completed {
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.panel-submeta {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--solar-gold);
+}
+
 .lvl-meta {
   font-size: 0.8rem;
   color: var(--text-muted);

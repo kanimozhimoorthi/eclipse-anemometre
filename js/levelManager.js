@@ -9,9 +9,10 @@ import { GameState } from './game.js';
 import { LEVELS, getLevelById } from '../data/levels.js';
 
 export class LevelManager {
-  constructor({ game, audio, onLevelComplete, onLevelFail }) {
+  constructor({ game, audio, saveSystem, onLevelComplete, onLevelFail }) {
     this.game = game;
     this.audio = audio;
+    this.saveSystem = saveSystem;
     this.onLevelComplete = onLevelComplete;
     this.onLevelFail = onLevelFail;
 
@@ -190,11 +191,59 @@ export class LevelManager {
     }
   }
 
+  computeScore(def) {
+    const accuracy = this.getAccuracyPercent();
+    const stability = this.getAverageStability();
+    const tideCycles = this.game.tideSystem?.completedCycles ?? 0;
+    const eclipsePasses = this.game.eclipseSystem?.passCount ?? 0;
+
+    const basePoints = 500 + def.id * 120;
+    const accuracyBonus = Math.round(accuracy * 5);
+    const stabilityBonus = Math.round(stability * 4);
+    const timeBonus = Math.round(this.remainingTime * 4);
+    const cycleBonus = tideCycles * 180 + eclipsePasses * 160;
+    const efficiencyBonus = Math.max(0, 260 - this.adjustments * 6);
+    const chargeBonus = this.game.stabilizationCharges * 75;
+
+    const faultPenalty = this.malfunctionEvents * 220;
+    const wastePenalty = this.wastedStabilizations * 90;
+
+    const total = Math.max(
+      100,
+      basePoints + accuracyBonus + stabilityBonus + timeBonus + cycleBonus + efficiencyBonus + chargeBonus - faultPenalty - wastePenalty
+    );
+
+    const thresholds = def.starThresholds || { twoStars: 1400, threeStars: 2000 };
+    let stars = 1;
+    if (total >= thresholds.threeStars && this.malfunctionEvents === 0) {
+      stars = 3;
+    } else if (total >= thresholds.twoStars) {
+      stars = 2;
+    }
+
+    return { score: total, stars };
+  }
+
+  getLiveScoreEstimate() {
+    if (!this.currentLevel) return 0;
+    return this.computeScore(this.currentLevel).score;
+  }
+
   _triggerWin() {
     const def = this.currentLevel;
+    const { score, stars } = this.computeScore(def);
+    const prevBest = this.saveSystem?.getBestScore(def.id) ?? 0;
+
+    this.saveSystem?.recordLevelResult(def.id, score, stars);
+
     const summary = {
       levelId: def.id,
       title: def.title,
+      code: def.code,
+      score,
+      bestScore: Math.max(prevBest, score),
+      isNewBest: score > prevBest,
+      stars,
       time: this.levelTimer,
       remainingTime: this.remainingTime,
       adjustments: this.adjustments,
@@ -204,6 +253,7 @@ export class LevelManager {
       wastedStabilizations: this.wastedStabilizations,
       chargesLeft: this.game.stabilizationCharges,
       starsReward: def.starsReward ?? 1,
+      hasNextLevel: def.id < LEVELS.length,
     };
     this.lastResult = summary;
 
@@ -214,7 +264,7 @@ export class LevelManager {
     if (this.onLevelComplete) {
       this.onLevelComplete(summary);
     } else {
-      this.game.setState(GameState.VICTORY);
+      this.game.setState(def.id === LEVELS.length ? GameState.GRAND_COMPLETE : GameState.VICTORY);
     }
   }
 

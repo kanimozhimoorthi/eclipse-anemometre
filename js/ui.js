@@ -4,11 +4,13 @@
 
 import { GameState } from './game.js';
 import { degToRad } from './collision.js';
+import { LEVELS } from '../data/levels.js';
 
 export class UIManager {
-  constructor({ game, audio, onStartLevel, onCalibrate }) {
+  constructor({ game, audio, saveSystem, onStartLevel, onCalibrate }) {
     this.game = game;
     this.audio = audio;
+    this.saveSystem = saveSystem;
     this.onStartLevel = onStartLevel;
     this.onCalibrate = onCalibrate;
 
@@ -26,11 +28,15 @@ export class UIManager {
 
     this._bindMenuControls();
     this._bindCalibrationControls();
+    this.renderLevelSelect();
     this.syncAudioControls();
     this.syncScreenVisibility(this.game.state);
 
     this.game.onStateChange((next) => {
       this.syncScreenVisibility(next);
+      if (next === GameState.LEVEL_SELECT) {
+        this.renderLevelSelect();
+      }
       if (next === GameState.PLAYING) {
         this.refreshHud();
       }
@@ -97,18 +103,57 @@ export class UIManager {
     });
     bindNav('btn-reset-confirm', () => {
       this.confirmModal?.classList.add('hidden');
+      this.saveSystem?.resetProgress();
+      this.renderLevelSelect();
       const status = document.getElementById('settings-status');
-      if (status) status.textContent = 'Observatory progress reset to initial shift.';
+      if (status) status.textContent = 'Observatory progress reset to Level 1.';
     });
+  }
 
-    document.querySelectorAll('[data-level-id]').forEach((card) => {
-      card.addEventListener('click', () => {
-        const levelId = Number(card.getAttribute('data-level-id'));
-        if (card.classList.contains('is-locked')) return;
-        this.audio?.playClick();
-        if (this.onStartLevel) this.onStartLevel(levelId);
-      });
-    });
+  renderLevelSelect() {
+    const grid = document.getElementById('level-grid');
+    if (!grid) return;
+
+    grid.innerHTML = '';
+    for (const lvl of LEVELS) {
+      const unlocked = this.saveSystem ? this.saveSystem.isLevelUnlocked(lvl.id) : lvl.id === 1;
+      const completed = this.saveSystem ? this.saveSystem.isLevelCompleted(lvl.id) : false;
+      const bestScore = this.saveSystem ? this.saveSystem.getBestScore(lvl.id) : 0;
+      const stars = this.saveSystem ? this.saveSystem.getBestStars(lvl.id) : 0;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `level-card${unlocked ? '' : ' is-locked'}${completed ? ' is-completed' : ''}`;
+      btn.setAttribute('data-level-id', String(lvl.id));
+      btn.disabled = !unlocked;
+
+      const starStr = unlocked
+        ? `${'★'.repeat(stars)}${'☆'.repeat(Math.max(0, 3 - stars))}`
+        : '🔒 LOCKED';
+
+      btn.innerHTML = `
+        <div class="lvl-card-top">
+          <span class="lvl-num">${lvl.code}</span>
+          <span class="lvl-stars" aria-label="${stars} of 3 stars">${starStr}</span>
+        </div>
+        <strong>${lvl.title}</strong>
+        <span class="lvl-meta">${lvl.towers.length} Towers • ${lvl.difficulty}</span>
+        <span class="lvl-score">${unlocked ? (bestScore > 0 ? `Best: ${bestScore.toLocaleString()}` : 'Not cleared yet') : `Complete Level ${lvl.id - 1}`}</span>
+      `;
+
+      if (unlocked) {
+        btn.addEventListener('click', () => {
+          this.audio?.playClick();
+          this.onStartLevel?.(lvl.id);
+        });
+      }
+      grid.appendChild(btn);
+    }
+
+    const totalEl = document.getElementById('level-total-stars');
+    if (totalEl && this.saveSystem) {
+      totalEl.textContent = `Observatory Stars: ${this.saveSystem.getTotalStars()} / ${LEVELS.length * 3}`;
+    }
   }
 
   _bindCalibrationControls() {
