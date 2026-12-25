@@ -9,6 +9,7 @@ import { InputManager } from './input.js';
 import { AudioSystem } from './audio.js';
 import { UIManager } from './ui.js';
 import { Tower } from './tower.js';
+import { WindSystem } from './windSystem.js';
 import { pointInCircle, distance } from './collision.js';
 
 export function bootApp() {
@@ -21,16 +22,28 @@ export function bootApp() {
   const input = new InputManager(canvas, renderer);
   const audio = new AudioSystem();
   const game = new Game({ renderer, input });
+  const windSystem = new WindSystem({
+    baseSpeed: 44,
+    ebbDirectionRad: 0,
+    gustAmplitude: 2.5,
+    spatialGradient: 0.08,
+  });
+  game.setWindSystem(windSystem);
+  game.registerSystem(windSystem);
 
   const createInteractiveTowers = () => [
-    new Tower({ id: 1, label: 'T-01 NORTH', x: 420, y: 455, mastHeight: 80, targetSpeed: 48, initialSpeed: 39, sensitivity: 1.0 }),
-    new Tower({ id: 2, label: 'T-02 SOUTH', x: 860, y: 495, mastHeight: 80, targetSpeed: 54, initialSpeed: 39, sensitivity: 1.0 }),
+    new Tower({ id: 1, label: 'T-01 NORTH', x: 420, y: 455, mastHeight: 80, targetSpeed: 48, initialSpeed: 38, sensitivity: 1.0 }),
+    new Tower({ id: 2, label: 'T-02 SOUTH', x: 860, y: 495, mastHeight: 80, targetSpeed: 54, initialSpeed: 40, sensitivity: 1.0 }),
   ];
 
   const startObservatorySession = () => {
     game.skyTint = 'morning';
-    game.ambientWindSpeed = 42;
-    game.ambientWindDir = 0;
+    windSystem.configure({
+      baseSpeed: 44,
+      ebbDirectionRad: 0,
+      gustAmplitude: 2.5,
+      spatialGradient: 0.08,
+    });
     game.setTowers(createInteractiveTowers());
     game.setState(GameState.PLAYING);
   };

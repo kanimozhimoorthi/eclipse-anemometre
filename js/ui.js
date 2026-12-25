@@ -167,6 +167,12 @@ export class UIManager {
     const syncEl = document.getElementById('hud-sync-count');
     if (syncEl) syncEl.textContent = `Synced: ${syncedCount}/${towers.length}`;
 
+    const windEl = document.getElementById('hud-wind-readout');
+    if (windEl && this.game.windSystem) {
+      const ws = this.game.windSystem;
+      windEl.textContent = `Wind: ${Math.round(ws.currentSpeed)} kt ${ws.compassBearing} (${ws.phase.toUpperCase()})`;
+    }
+
     const t = this.game.selectedTower;
     if (!t) return;
 

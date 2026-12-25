@@ -49,12 +49,18 @@ export class Renderer {
     this.canvas.width = Math.floor(this.cssWidth * this.dpr);
     this.canvas.height = Math.floor(this.cssHeight * this.dpr);
 
-    const scaleX = this.cssWidth / WORLD_WIDTH;
-    const scaleY = this.cssHeight / WORLD_HEIGHT;
+    // Reserve non-overlapping space for the Tower Calibration panel during gameplay
+    const rightReserve = this.cssWidth >= 920 ? 330 : 0;
+    const bottomReserve = this.cssWidth < 768 ? 260 : 0;
+    const availW = Math.max(280, this.cssWidth - rightReserve);
+    const availH = Math.max(200, this.cssHeight - bottomReserve);
+
+    const scaleX = availW / WORLD_WIDTH;
+    const scaleY = availH / WORLD_HEIGHT;
     const scale = Math.min(scaleX, scaleY);
     this.viewport.scale = scale;
-    this.viewport.offsetX = (this.cssWidth - WORLD_WIDTH * scale) * 0.5;
-    this.viewport.offsetY = (this.cssHeight - WORLD_HEIGHT * scale) * 0.5;
+    this.viewport.offsetX = (availW - WORLD_WIDTH * scale) * 0.5;
+    this.viewport.offsetY = (availH - WORLD_HEIGHT * scale) * 0.5;
   }
 
   screenToWorld(screenX, screenY) {
@@ -184,6 +190,7 @@ export class Renderer {
     this._drawOceanHorizon(ctx, game.elapsed, game.tideVisualShift || 0);
     this._drawObservatoryDome(ctx, game.elapsed);
     this._drawBalconyDeck(ctx);
+    this._drawWindDirectionVectors(ctx, game);
 
     if (game.environmentLayer) {
       game.environmentLayer(ctx, game);
@@ -193,6 +200,78 @@ export class Renderer {
     for (let i = 0; i < towers.length; i += 1) {
       this._drawTower(ctx, towers[i], game.elapsed);
     }
+  }
+
+  _drawWindDirectionVectors(ctx, game) {
+    const wind = game.windSystem;
+    const dir = wind ? wind.directionRad : (game.ambientWindDir || 0);
+    const speed = wind ? wind.currentSpeed : (game.ambientWindSpeed || 40);
+    const phase = wind ? wind.phase : 'ebb';
+    const color = phase === 'flood' ? '#fbbf24' : (phase === 'transition' ? '#f97316' : '#38bdf8');
+
+    ctx.save();
+    // Subtle directional chevrons floating across the deck perimeter
+    const cx = WORLD_WIDTH * 0.5;
+    const cy = 490;
+    const chevronCount = 6;
+    const drift = ((game.elapsed * (35 + speed * 0.9)) % 90) / 90;
+
+    for (let i = 0; i < chevronCount; i += 1) {
+      const lane = (i - (chevronCount - 1) * 0.5) * 85;
+      const travel = ((i * 0.37 + drift) % 1) * 760 - 380;
+      const cosD = Math.cos(dir);
+      const sinD = Math.sin(dir);
+      const px = cx + cosD * travel - sinD * lane;
+      const py = cy + sinD * travel * 0.36 + cosD * lane * 0.36;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(Math.atan2(sinD * 0.45, cosD));
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.35 * Math.sin(((travel + 380) / 760) * Math.PI);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-10, -7);
+      ctx.lineTo(4, 0);
+      ctx.lineTo(-10, 7);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Balcony Compass Vector Indicator (top-left of deck)
+    const compX = 148;
+    const compY = 305;
+    ctx.fillStyle = 'rgba(10, 16, 38, 0.85)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(compX, compY, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(compX, compY);
+    ctx.rotate(dir);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-18, 0);
+    ctx.lineTo(18, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(11, -6);
+    ctx.lineTo(11, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`WIND ${Math.round(speed)}kt`, compX, compY + 48);
+    ctx.restore();
   }
 
   _drawOceanHorizon(ctx, elapsed, tideShift = 0) {
