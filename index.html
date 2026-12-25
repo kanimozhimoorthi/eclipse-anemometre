@@ -169,12 +169,70 @@
         </div>
       </section>
 
-      <!-- PLACEHOLDER HUD SHELL FOR STATE TRANSITION -->
+      <!-- GAMEPLAY HUD & CALIBRATION SIDE PANEL -->
       <section id="screen-hud" class="ui-overlay hud-overlay hidden" aria-hidden="true">
         <div class="hud-top-bar glass-panel">
-          <span class="hud-chip">OBSERVATORY STAGE</span>
+          <span class="hud-chip" id="hud-stage-label">OBSERVATORY STAGE</span>
+          <span class="hud-chip" id="hud-sync-count">Synced: 0/0</span>
           <button id="btn-hud-menu" class="btn btn-ghost btn-sm" type="button">Main Menu</button>
         </div>
+
+        <aside id="tower-inspector" class="tower-panel glass-panel" aria-label="Tower Calibration Panel">
+          <div class="tower-panel-head">
+            <div>
+              <span class="eyebrow-badge">SELECTED TOWER</span>
+              <h3 id="panel-tower-name">--</h3>
+            </div>
+            <span id="panel-tower-status" class="status-pill">CALIBRATING</span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="telemetry-box">
+              <span class="tele-label">Current Wind</span>
+              <strong id="panel-current-speed" class="tele-value">0.0 kt</strong>
+            </div>
+            <div class="telemetry-box">
+              <span class="tele-label">Target Band</span>
+              <strong id="panel-target-speed" class="tele-value">--</strong>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-label-row">
+              <span>Wind Sensitivity</span>
+              <strong id="panel-sensitivity-val">1.00x</strong>
+            </div>
+            <div class="stepper-row">
+              <button id="btn-sens-down" class="btn btn-ghost btn-step" type="button" aria-label="Decrease sensitivity">− (A)</button>
+              <input id="slider-sensitivity" type="range" min="40" max="200" step="5" value="100" aria-label="Wind sensitivity slider" />
+              <button id="btn-sens-up" class="btn btn-ghost btn-step" type="button" aria-label="Increase sensitivity">+ (D)</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-label-row">
+              <span>Vane Direction</span>
+              <strong id="panel-vane-val">0°</strong>
+            </div>
+            <div class="stepper-row">
+              <button id="btn-vane-ccw" class="btn btn-ghost btn-step" type="button" aria-label="Rotate vane counter-clockwise">↺ 15°</button>
+              <input id="slider-vane" type="range" min="0" max="345" step="15" value="0" aria-label="Vane angle slider" />
+              <button id="btn-vane-cw" class="btn btn-ghost btn-step" type="button" aria-label="Rotate vane clockwise">↻ 15°</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-label-row">
+              <span>Mechanical Resistance</span>
+              <strong id="panel-res-val">15%</strong>
+            </div>
+            <div class="stepper-row">
+              <button id="btn-res-down" class="btn btn-ghost btn-step" type="button" aria-label="Decrease resistance">− Damper</button>
+              <input id="slider-resistance" type="range" min="0" max="60" step="5" value="15" aria-label="Mechanical resistance slider" />
+              <button id="btn-res-up" class="btn btn-ghost btn-step" type="button" aria-label="Increase resistance">+ Damper</button>
+            </div>
+          </div>
+        </aside>
       </section>
 
       <!-- CONFIRM RESET MODAL -->

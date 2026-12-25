@@ -1,15 +1,16 @@
 /**
- * UI & Menu Navigation Controller
- * Handles Main Menu, Level Selection preview, How to Play, Settings, and state transitions.
+ * UI, Menu Navigation, and Tower Calibration Inspector Controller
  */
 
 import { GameState } from './game.js';
+import { degToRad } from './collision.js';
 
 export class UIManager {
-  constructor({ game, audio, onStartLevel }) {
+  constructor({ game, audio, onStartLevel, onCalibrate }) {
     this.game = game;
     this.audio = audio;
     this.onStartLevel = onStartLevel;
+    this.onCalibrate = onCalibrate;
 
     this.screens = {
       [GameState.MENU]: document.getElementById('screen-menu'),
@@ -24,11 +25,15 @@ export class UIManager {
     this.confirmModal = document.getElementById('confirm-reset-modal');
 
     this._bindMenuControls();
+    this._bindCalibrationControls();
     this.syncAudioControls();
     this.syncScreenVisibility(this.game.state);
 
     this.game.onStateChange((next) => {
       this.syncScreenVisibility(next);
+      if (next === GameState.PLAYING) {
+        this.refreshHud();
+      }
     });
   }
 
@@ -43,11 +48,8 @@ export class UIManager {
     };
 
     bindNav('btn-play', () => {
-      if (this.onStartLevel) {
-        this.onStartLevel(1);
-      } else {
-        this.game.setState(GameState.LEVEL_SELECT);
-      }
+      if (this.onStartLevel) this.onStartLevel(1);
+      else this.game.setState(GameState.LEVEL_SELECT);
     });
 
     bindNav('btn-levels', () => this.game.setState(GameState.LEVEL_SELECT));
@@ -98,17 +100,107 @@ export class UIManager {
       if (status) status.textContent = 'Observatory progress reset to initial shift.';
     });
 
-    // Level preview cards trigger start or show readiness
     document.querySelectorAll('[data-level-id]').forEach((card) => {
       card.addEventListener('click', () => {
         const levelId = Number(card.getAttribute('data-level-id'));
         if (card.classList.contains('is-locked')) return;
         this.audio?.playClick();
-        if (this.onStartLevel) {
-          this.onStartLevel(levelId);
-        }
+        if (this.onStartLevel) this.onStartLevel(levelId);
       });
     });
+  }
+
+  _bindCalibrationControls() {
+    const bindAction = (id, fn) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', () => {
+        const tower = this.game.selectedTower;
+        if (!tower) return;
+        this.audio?.playClick();
+        fn(tower);
+        this.onCalibrate?.(tower);
+        this.refreshHud();
+      });
+    };
+
+    bindAction('btn-sens-down', (t) => t.adjustSensitivity(-0.05));
+    bindAction('btn-sens-up', (t) => t.adjustSensitivity(0.05));
+    bindAction('btn-vane-ccw', (t) => t.rotateVane(-degToRad(15)));
+    bindAction('btn-vane-cw', (t) => t.rotateVane(degToRad(15)));
+    bindAction('btn-res-down', (t) => t.adjustResistance(-0.05));
+    bindAction('btn-res-up', (t) => t.adjustResistance(0.05));
+
+    const sensSlider = document.getElementById('slider-sensitivity');
+    sensSlider?.addEventListener('input', (e) => {
+      const tower = this.game.selectedTower;
+      if (!tower) return;
+      tower.setSensitivity(Number(e.target.value) / 100);
+      this.onCalibrate?.(tower);
+      this.refreshHud();
+    });
+
+    const vaneSlider = document.getElementById('slider-vane');
+    vaneSlider?.addEventListener('input', (e) => {
+      const tower = this.game.selectedTower;
+      if (!tower) return;
+      tower.setVaneAngle(degToRad(Number(e.target.value)));
+      this.onCalibrate?.(tower);
+      this.refreshHud();
+    });
+
+    const resSlider = document.getElementById('slider-resistance');
+    resSlider?.addEventListener('input', (e) => {
+      const tower = this.game.selectedTower;
+      if (!tower) return;
+      tower.setResistance(Number(e.target.value) / 100);
+      this.onCalibrate?.(tower);
+      this.refreshHud();
+    });
+  }
+
+  refreshHud() {
+    if (this.game.state !== GameState.PLAYING) return;
+    const towers = this.game.towers;
+    const syncedCount = towers.filter((t) => t.isInTargetRange).length;
+
+    const syncEl = document.getElementById('hud-sync-count');
+    if (syncEl) syncEl.textContent = `Synced: ${syncedCount}/${towers.length}`;
+
+    const t = this.game.selectedTower;
+    if (!t) return;
+
+    const setText = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
+
+    setText('panel-tower-name', t.label);
+    setText('panel-current-speed', `${t.measuredSpeed.toFixed(1)} kt`);
+    setText('panel-target-speed', `${t.targetSpeed} ± ${t.tolerance} kt`);
+    setText('panel-sensitivity-val', `${t.sensitivity.toFixed(2)}x`);
+    setText('panel-vane-val', `${t.vaneDegrees}°`);
+    setText('panel-res-val', `${Math.round(t.resistance * 100)}%`);
+
+    const statusPill = document.getElementById('panel-tower-status');
+    if (statusPill) {
+      const ok = t.isInTargetRange;
+      statusPill.textContent = ok ? 'IN RANGE' : 'ADJUSTING';
+      statusPill.classList.toggle('is-synced', ok);
+    }
+
+    const sensSlider = document.getElementById('slider-sensitivity');
+    if (sensSlider && document.activeElement !== sensSlider) {
+      sensSlider.value = String(Math.round(t.sensitivity * 100));
+    }
+    const vaneSlider = document.getElementById('slider-vane');
+    if (vaneSlider && document.activeElement !== vaneSlider) {
+      vaneSlider.value = String(t.vaneDegrees);
+    }
+    const resSlider = document.getElementById('slider-resistance');
+    if (resSlider && document.activeElement !== resSlider) {
+      resSlider.value = String(Math.round(t.resistance * 100));
+    }
   }
 
   syncAudioControls() {

@@ -1,9 +1,11 @@
 /**
  * HTML5 Canvas Renderer with responsive logical world mapping (1280x720).
- * Renders sky, solar eclipse, coastal ocean horizon, observatory dome, balcony deck, and anemometer towers.
+ * Renders sky, solar eclipse, ocean horizon, observatory dome, balcony deck,
+ * interactive anemometer towers, radial wind-speed gauges, and vane indicators.
  */
 
 import { GameState } from './game.js';
+import { clamp } from './collision.js';
 
 export const WORLD_WIDTH = 1280;
 export const WORLD_HEIGHT = 720;
@@ -205,7 +207,6 @@ export class Renderer {
     ctx.fillStyle = seaGrad;
     ctx.fillRect(extraLeft, horizonY, extraWidth, extraBottom - horizonY);
 
-    // Horizon line glow
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -213,7 +214,6 @@ export class Renderer {
     ctx.lineTo(extraLeft + extraWidth, horizonY);
     ctx.stroke();
 
-    // Gentle animated tidal crests
     ctx.save();
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
     ctx.lineWidth = 1.4;
@@ -223,7 +223,7 @@ export class Renderer {
       ctx.beginPath();
       for (let x = extraLeft - 60; x <= extraLeft + extraWidth + 60; x += 60) {
         const wy = y + Math.sin((x + offset) * 0.03 + row) * 3;
-        if (x === -60) ctx.moveTo(x, wy);
+        if (x === extraLeft - 60) ctx.moveTo(x, wy);
         else ctx.lineTo(x, wy);
       }
       ctx.stroke();
@@ -236,7 +236,6 @@ export class Renderer {
     const baseY = 398;
 
     ctx.save();
-    // Main grand astronomical cupola silhouette behind the balcony
     const domeGrad = ctx.createLinearGradient(cx, 175, cx, baseY);
     domeGrad.addColorStop(0, '#1e2752');
     domeGrad.addColorStop(0.6, '#121a3c');
@@ -251,7 +250,6 @@ export class Renderer {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Dome shutter ribs
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
     ctx.lineWidth = 1.5;
     for (const rx of [-115, -55, 0, 55, 115]) {
@@ -261,7 +259,6 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Telescope aperture & warm instrument glow
     ctx.fillStyle = '#070b1a';
     ctx.beginPath();
     ctx.roundRect(cx - 26, 224, 52, 86, 12);
@@ -269,14 +266,12 @@ export class Renderer {
     ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
     ctx.stroke();
 
-    // Subtle beacon pulse at dome apex
     const beaconAlpha = 0.45 + 0.35 * Math.sin(elapsed * 2.2);
     ctx.fillStyle = `rgba(251, 191, 36, ${beaconAlpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(cx, 218, 4.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Side observatory wings
     ctx.fillStyle = '#0c132e';
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
     ctx.beginPath();
@@ -294,13 +289,11 @@ export class Renderer {
     const ry = 175;
 
     ctx.save();
-    // Under-balcony shadow apron
     ctx.fillStyle = 'rgba(4, 7, 18, 0.72)';
     ctx.beginPath();
     ctx.ellipse(cx, cy + 20, rx + 8, ry + 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Main observatory balcony terrace surface
     const deckGrad = ctx.createRadialGradient(cx, cy - 40, 40, cx, cy, rx);
     deckGrad.addColorStop(0, '#1e294f');
     deckGrad.addColorStop(0.68, '#121b39');
@@ -310,12 +303,10 @@ export class Renderer {
     ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Outer silver/cyan balustrade rim
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Concentric calibration rings on stone deck
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
     ctx.lineWidth = 1.2;
     for (const factor of [0.78, 0.54, 0.3]) {
@@ -324,7 +315,6 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Radial deck azimuth spokes
     for (let i = 0; i < 8; i += 1) {
       const a = (Math.PI * 2 * i) / 8;
       ctx.beginPath();
@@ -333,7 +323,6 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Cardinal direction deck inscriptions
     ctx.fillStyle = 'rgba(203, 213, 225, 0.42)';
     ctx.font = '600 13px ui-monospace, monospace';
     ctx.textAlign = 'center';
@@ -349,35 +338,61 @@ export class Renderer {
   _drawTower(ctx, tower, elapsed) {
     const { x, y, mastHeight } = tower;
     const hubY = y - mastHeight;
+    const inRange = tower.isInTargetRange;
 
     ctx.save();
     // Base mounting shadow
-    ctx.fillStyle = 'rgba(4, 7, 18, 0.55)';
+    ctx.fillStyle = 'rgba(4, 7, 18, 0.58)';
     ctx.beginPath();
-    ctx.ellipse(x, y + 6, 34, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 6, 36, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Directional vane alignment ring & handle
+    ctx.strokeStyle = tower.selected ? 'rgba(56, 189, 248, 0.55)' : 'rgba(148, 163, 184, 0.26)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, 42, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const vx = x + Math.cos(tower.vaneAngle) * 42;
+    const vy = y + Math.sin(tower.vaneAngle) * 42;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(tower.vaneAngle) * 18, y + Math.sin(tower.vaneAngle) * 18);
+    ctx.lineTo(vx, vy);
+    ctx.stroke();
+
+    ctx.fillStyle = tower.selected ? '#fbbf24' : '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(vx, vy, tower.selected ? 5.5 : 4.2, 0, Math.PI * 2);
     ctx.fill();
 
     // Alloy mounting plinth
     ctx.fillStyle = '#182449';
-    ctx.strokeStyle = tower.selected ? '#fbbf24' : 'rgba(203, 213, 225, 0.48)';
-    ctx.lineWidth = tower.selected ? 2.6 : 1.6;
+    ctx.strokeStyle = inRange
+      ? '#34d399'
+      : (tower.selected ? '#fbbf24' : 'rgba(203, 213, 225, 0.52)');
+    ctx.lineWidth = tower.selected || inRange ? 2.6 : 1.6;
     ctx.beginPath();
-    ctx.ellipse(x, y, 28, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, 27, 10, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Selection halo ring
-    if (tower.selected || tower.hovered) {
-      const pulse = 1 + Math.sin(elapsed * 4) * 0.05;
-      ctx.strokeStyle = tower.selected ? 'rgba(251, 191, 36, 0.85)' : 'rgba(56, 189, 248, 0.6)';
+    // Selection or calibration pulse ring
+    if (tower.selected || tower.hovered || tower.calibratedFlash > 0) {
+      const pulse = 1 + Math.sin(elapsed * 4.5) * 0.04;
+      ctx.strokeStyle = tower.calibratedFlash > 0
+        ? `rgba(52, 211, 153, ${tower.calibratedFlash.toFixed(2)})`
+        : (tower.selected ? 'rgba(251, 191, 36, 0.85)' : 'rgba(56, 189, 248, 0.65)');
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(x, y, 42 * pulse, 16 * pulse, 0, 0, Math.PI * 2);
+      ctx.arc(x, y, 48 * pulse, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Tapered tower lattice mast
-    ctx.strokeStyle = '#94a3b8';
+    // Tapered lattice mast
+    ctx.strokeStyle = inRange ? '#a7f3d0' : '#94a3b8';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(x - 10, y);
@@ -386,7 +401,6 @@ export class Renderer {
     ctx.lineTo(x + 3, hubY);
     ctx.stroke();
 
-    // Lattice cross struts
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 1.4;
     for (let step = 0.25; step < 0.9; step += 0.25) {
@@ -398,7 +412,7 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Rotating 4-cup anemometer head
+    // Rotating 4-cup anemometer rotor
     ctx.save();
     ctx.translate(x, hubY);
     ctx.rotate(tower.rotorAngle);
@@ -406,35 +420,85 @@ export class Renderer {
     ctx.lineWidth = 2.2;
     for (let b = 0; b < 4; b += 1) {
       const angle = (Math.PI * 0.5) * b;
-      const bx = Math.cos(angle) * 24;
-      const by = Math.sin(angle) * 24;
+      const bx = Math.cos(angle) * 23;
+      const by = Math.sin(angle) * 23;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(bx, by);
       ctx.stroke();
 
-      ctx.fillStyle = b % 2 === 0 ? '#38bdf8' : '#fbbf24';
+      ctx.fillStyle = b % 2 === 0 ? '#38bdf8' : (inRange ? '#34d399' : '#fbbf24');
       ctx.beginPath();
-      ctx.arc(bx, by, 5, 0, Math.PI * 2);
+      ctx.arc(bx, by, 4.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#070b1a';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 2.2;
     }
-
     ctx.fillStyle = '#e2e8f0';
     ctx.beginPath();
     ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Tower code label
-    ctx.fillStyle = '#f1f5f9';
+    // Compact radial wind-speed dial gauge above/beside mast
+    this._drawTowerGauge(ctx, tower, x, hubY - 46);
+
+    // Tower name & stability readout below plinth
+    ctx.fillStyle = inRange ? '#6ee7b7' : '#f1f5f9';
     ctx.font = '700 12px ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(tower.label, x, y + 25);
+    ctx.fillText(tower.label, x, y + 36);
+
+    ctx.restore();
+  }
+
+  _drawTowerGauge(ctx, tower, gx, gy) {
+    const r = 24;
+    const maxSpeed = 100;
+    const startAngle = Math.PI * 0.75;
+    const sweep = Math.PI * 1.5;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 13, 33, 0.92)';
+    ctx.strokeStyle = tower.isInTargetRange
+      ? '#34d399'
+      : (tower.selected ? '#fbbf24' : 'rgba(148, 163, 184, 0.45)');
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(gx, gy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Dial base track
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(gx, gy, r - 5, startAngle, startAngle + sweep);
+    ctx.stroke();
+
+    // Target tolerance green arc
+    const tLow = clamp((tower.targetSpeed - tower.tolerance) / maxSpeed, 0, 1);
+    const tHigh = clamp((tower.targetSpeed + tower.tolerance) / maxSpeed, 0, 1);
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.arc(gx, gy, r - 5, startAngle + tLow * sweep, startAngle + tHigh * sweep);
+    ctx.stroke();
+
+    // Needle
+    const valRatio = clamp(tower.measuredSpeed / maxSpeed, 0, 1);
+    const needleAngle = startAngle + valRatio * sweep;
+    ctx.strokeStyle = tower.isInTargetRange ? '#34d399' : '#f97316';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx + Math.cos(needleAngle) * (r - 6), gy + Math.sin(needleAngle) * (r - 6));
+    ctx.stroke();
+
+    // Speed readout pill below dial
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = '700 10px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${Math.round(tower.measuredSpeed)}kt`, gx, gy + 13);
 
     ctx.restore();
   }

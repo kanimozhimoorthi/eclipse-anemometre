@@ -38,7 +38,10 @@ export class Game {
 
     this.systems = [];
     this.towers = [];
+    this.selectedTowerId = null;
     this.tideVisualShift = 0;
+    this.ambientWindSpeed = 42;
+    this.ambientWindDir = 0;
     this.stateListeners = new Set();
     this.environmentLayer = null;
     this._ambientEmitTimer = 0;
@@ -46,6 +49,26 @@ export class Game {
 
   setTowers(towers) {
     this.towers = towers || [];
+    this.selectTower(this.towers[0]?.id ?? null);
+  }
+
+  get selectedTower() {
+    return this.towers.find((t) => t.id === this.selectedTowerId) || null;
+  }
+
+  selectTower(towerId) {
+    this.selectedTowerId = towerId;
+    for (let i = 0; i < this.towers.length; i += 1) {
+      this.towers[i].selected = this.towers[i].id === towerId;
+    }
+  }
+
+  cycleSelectedTower(step = 1) {
+    if (!this.towers.length) return null;
+    const idx = this.towers.findIndex((t) => t.id === this.selectedTowerId);
+    const nextIdx = idx < 0 ? 0 : (idx + step + this.towers.length) % this.towers.length;
+    this.selectTower(this.towers[nextIdx].id);
+    return this.selectedTower;
   }
 
   registerSystem(system) {
@@ -125,7 +148,11 @@ export class Game {
         this.systems[i].update?.(dt, this);
       }
       for (let i = 0; i < this.towers.length; i += 1) {
-        this.towers[i].updateVisual(dt);
+        if (!this.windSystem) {
+          this.towers[i].updateGauge(dt, this.ambientWindSpeed, this.ambientWindDir);
+        } else {
+          this.towers[i].updateVisual(dt);
+        }
       }
     }
   }

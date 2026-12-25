@@ -9,6 +9,7 @@ import { InputManager } from './input.js';
 import { AudioSystem } from './audio.js';
 import { UIManager } from './ui.js';
 import { Tower } from './tower.js';
+import { pointInCircle, distance } from './collision.js';
 
 export function bootApp() {
   const canvas = document.getElementById('game-canvas');
@@ -21,27 +22,66 @@ export function bootApp() {
   const audio = new AudioSystem();
   const game = new Game({ renderer, input });
 
-  const createPreviewTowers = () => [
-    new Tower({ id: 1, label: 'T-01 NORTH', x: 420, y: 455, mastHeight: 78, initialSpeed: 42 }),
-    new Tower({ id: 2, label: 'T-02 SOUTH', x: 860, y: 490, mastHeight: 78, initialSpeed: 54 }),
+  const createInteractiveTowers = () => [
+    new Tower({ id: 1, label: 'T-01 NORTH', x: 420, y: 455, mastHeight: 80, targetSpeed: 48, initialSpeed: 39, sensitivity: 1.0 }),
+    new Tower({ id: 2, label: 'T-02 SOUTH', x: 860, y: 495, mastHeight: 80, targetSpeed: 54, initialSpeed: 39, sensitivity: 1.0 }),
   ];
 
-  const startObservatoryPreview = () => {
+  const startObservatorySession = () => {
     game.skyTint = 'morning';
-    game.setTowers(createPreviewTowers());
+    game.ambientWindSpeed = 42;
+    game.ambientWindDir = 0;
+    game.setTowers(createInteractiveTowers());
     game.setState(GameState.PLAYING);
   };
 
   const ui = new UIManager({
     game,
     audio,
-    onStartLevel: () => {
-      startObservatoryPreview();
+    onStartLevel: () => startObservatorySession(),
+  });
+
+  // Periodic HUD refresh during active gameplay
+  game.registerSystem({
+    update: () => {
+      ui.refreshHud();
     },
   });
 
+  let draggingVaneTower = null;
+
   input.setHandlers({
     shouldTrapNavKeys: () => game.state === GameState.PLAYING,
+    onPointerDown: (wx, wy) => {
+      if (game.state !== GameState.PLAYING) return;
+      for (const tower of game.towers) {
+        if (pointInCircle(wx, wy, tower.x, tower.y, 56) || pointInCircle(wx, wy, tower.x, tower.y - tower.mastHeight * 0.6, 56)) {
+          game.selectTower(tower.id);
+          audio.playClick();
+          // Drag near outer vane ring rotates vane directly
+          if (distance(wx, wy, tower.x, tower.y) >= 24) {
+            draggingVaneTower = tower;
+            tower.setVaneAngle(Math.atan2(wy - tower.y, wx - tower.x));
+          }
+          ui.refreshHud();
+          break;
+        }
+      }
+    },
+    onPointerMove: (wx, wy, down) => {
+      if (game.state !== GameState.PLAYING) return;
+      if (down && draggingVaneTower) {
+        draggingVaneTower.setVaneAngle(Math.atan2(wy - draggingVaneTower.y, wx - draggingVaneTower.x));
+        ui.refreshHud();
+        return;
+      }
+      for (const tower of game.towers) {
+        tower.hovered = pointInCircle(wx, wy, tower.x, tower.y, 54);
+      }
+    },
+    onPointerUp: () => {
+      draggingVaneTower = null;
+    },
     onKeyDown: (key) => {
       if (key === 'escape') {
         if (game.state === GameState.PLAYING || game.state === GameState.PAUSED) {
@@ -49,6 +89,24 @@ export function bootApp() {
         } else if (game.state !== GameState.MENU) {
           game.setState(GameState.MENU);
         }
+        return;
+      }
+
+      if (game.state !== GameState.PLAYING) return;
+      const tower = game.selectedTower;
+
+      if (key === 'a' && tower) {
+        tower.adjustSensitivity(-0.05);
+        ui.refreshHud();
+      } else if (key === 'd' && tower) {
+        tower.adjustSensitivity(0.05);
+        ui.refreshHud();
+      } else if (key === 'arrowleft' || key === 'arrowup') {
+        game.cycleSelectedTower(-1);
+        ui.refreshHud();
+      } else if (key === 'arrowright' || key === 'arrowdown') {
+        game.cycleSelectedTower(1);
+        ui.refreshHud();
       }
     },
   });
@@ -63,9 +121,8 @@ export function bootApp() {
   handleResize();
   game.start();
 
-  // Optional automated preview hook (?scene=world) for visual inspection
   if (window.location.search.includes('scene=world')) {
-    startObservatoryPreview();
+    startObservatorySession();
   }
 
   window.__eclipseApp = { game, renderer, input, audio, ui };
