@@ -14,16 +14,175 @@
     <main class="stage-container" aria-label="Eclipse Anemometer Observatory Stage">
       <canvas id="game-canvas" width="1280" height="720" aria-label="Observatory Wind Network Canvas"></canvas>
 
-      <section id="boot-banner" class="boot-banner" role="status" aria-live="polite">
-        <img src="./assets/icons/anemometer-badge.svg" alt="" class="boot-emblem" width="64" height="64" />
-        <span class="boot-badge">OBSERVATORY CALIBRATION TERMINAL</span>
-        <h1>ECLIPSE ANEMOMETER</h1>
-        <p id="boot-status">Initializing astronomical telemetry…</p>
-        <div class="boot-metrics" aria-label="Canvas Telemetry">
-          <span id="viewport-readout">Viewport: --</span>
-          <span id="dpr-readout">Scale: --</span>
+      <!-- Global Sound Quick Toggle -->
+      <div class="top-utility-bar">
+        <button id="btn-sound-toggle" class="icon-pill-btn" type="button" aria-pressed="true" aria-label="Toggle audio">
+          <span class="sound-dot" aria-hidden="true"></span>
+          <span id="sound-toggle-label">Sound: ON</span>
+        </button>
+      </div>
+
+      <!-- MAIN MENU SCREEN -->
+      <section id="screen-menu" class="ui-overlay screen-panel" aria-label="Main Menu">
+        <div class="menu-card glass-panel">
+          <img src="./assets/icons/anemometer-badge.svg" alt="" class="menu-emblem" width="76" height="76" />
+          <span class="eyebrow-badge">ASTRONOMICAL WIND ENGINEERING</span>
+          <h1 class="game-title">ECLIPSE ANEMOMETER</h1>
+          <p class="menu-subtitle">
+            Equalize dome-balcony anemometer networks across reversing Ebb and Flood currents while timing every adjustment around sweeping solar eclipses.
+          </p>
+
+          <nav class="menu-actions" aria-label="Primary Navigation">
+            <button id="btn-play" class="btn btn-primary" type="button">Play Campaign</button>
+            <button id="btn-levels" class="btn btn-secondary" type="button">Level Selection</button>
+            <div class="menu-actions-row">
+              <button id="btn-howto" class="btn btn-ghost" type="button">How to Play</button>
+              <button id="btn-settings" class="btn btn-ghost" type="button">Settings</button>
+            </div>
+          </nav>
+
+          <div class="menu-footer-meta">
+            <span>6 Observatory Stations</span>
+            <span>Ebb &amp; Flood Tides</span>
+            <span>Umbra &amp; Penumbra Optics</span>
+          </div>
         </div>
       </section>
+
+      <!-- LEVEL SELECTION SCREEN -->
+      <section id="screen-levels" class="ui-overlay screen-panel hidden" aria-label="Level Selection" aria-hidden="true">
+        <div class="modal-panel glass-panel">
+          <header class="panel-header">
+            <div>
+              <span class="eyebrow-badge">OBSERVATORY SECTORS</span>
+              <h2>Level Selection</h2>
+            </div>
+            <button id="btn-levels-back" class="btn btn-ghost btn-sm" type="button">Back to Menu</button>
+          </header>
+
+          <div id="level-grid" class="level-grid">
+            <button class="level-card" type="button" data-level-id="1">
+              <span class="lvl-num">Level 01</span>
+              <strong>First Light</strong>
+              <span class="lvl-meta">2 Towers • Easy</span>
+            </button>
+            <button class="level-card is-locked" type="button" data-level-id="2" disabled>
+              <span class="lvl-num">Level 02</span>
+              <strong>The Turning Tide</strong>
+              <span class="lvl-meta">Locked • Complete Level 1</span>
+            </button>
+            <button class="level-card is-locked" type="button" data-level-id="3" disabled>
+              <span class="lvl-num">Level 03</span>
+              <strong>The Shadow Approach</strong>
+              <span class="lvl-meta">Locked • Complete Level 2</span>
+            </button>
+            <button class="level-card is-locked" type="button" data-level-id="4" disabled>
+              <span class="lvl-num">Level 04</span>
+              <strong>Umbra Protocol</strong>
+              <span class="lvl-meta">Locked • Complete Level 3</span>
+            </button>
+            <button class="level-card is-locked" type="button" data-level-id="5" disabled>
+              <span class="lvl-num">Level 05</span>
+              <strong>The Fractured Network</strong>
+              <span class="lvl-meta">Locked • Complete Level 4</span>
+            </button>
+            <button class="level-card is-locked" type="button" data-level-id="6" disabled>
+              <span class="lvl-num">Level 06</span>
+              <strong>The Grand Eclipse</strong>
+              <span class="lvl-meta">Locked • Complete Level 5</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY SCREEN -->
+      <section id="screen-howto" class="ui-overlay screen-panel hidden" aria-label="How to Play" aria-hidden="true">
+        <div class="modal-panel glass-panel">
+          <header class="panel-header">
+            <div>
+              <span class="eyebrow-badge">FIELD MANUAL</span>
+              <h2>How to Play</h2>
+            </div>
+            <button id="btn-howto-back" class="btn btn-ghost btn-sm" type="button">Back to Menu</button>
+          </header>
+
+          <div class="howto-grid">
+            <article class="howto-item">
+              <h3>1. Anemometer Calibration</h3>
+              <p>Select any tower on the balcony and tune its <strong>Sensitivity</strong>, <strong>Vane Direction</strong>, and <strong>Damper Resistance</strong> until its gauge stays inside the target band.</p>
+            </article>
+            <article class="howto-item">
+              <h3>2. Ebb &amp; Flood Reversals</h3>
+              <p>Tide cycles reverse wind direction automatically. Watch the tide countdown and re-align vanes or rebalance sensitivity before turbulence hits.</p>
+            </article>
+            <article class="howto-item">
+              <h3>3. Umbra &amp; Penumbra</h3>
+              <p>Sweeping <strong>Penumbra</strong> zones reduce wind moderately; dark <strong>Umbra</strong> cores sharply suppress wind and drain tower stability. Time your locks around shadow passages.</p>
+            </article>
+            <article class="howto-item">
+              <h3>4. Networks &amp; Stabilization</h3>
+              <p>Connected towers transfer pressure downstream. Activate <strong>Stabilization</strong> (<kbd>Space</kbd>) to restore stability and shield towers during critical eclipse windows.</p>
+            </article>
+          </div>
+
+          <div class="controls-strip">
+            <span><strong>Desktop:</strong> Click/Drag towers • <kbd>A</kbd>/<kbd>D</kbd> Calibrate • <kbd>Arrows</kbd> Navigate • <kbd>Space</kbd> Stabilize • <kbd>Esc</kbd> Pause • <kbd>R</kbd> Restart</span>
+            <span><strong>Touch:</strong> Tap tower • Drag vane ring • Large on-screen calibration &amp; stabilize controls</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS SCREEN -->
+      <section id="screen-settings" class="ui-overlay screen-panel hidden" aria-label="Settings" aria-hidden="true">
+        <div class="modal-panel glass-panel modal-narrow">
+          <header class="panel-header">
+            <div>
+              <span class="eyebrow-badge">OBSERVATORY CONSOLE</span>
+              <h2>Settings</h2>
+            </div>
+            <button id="btn-settings-back" class="btn btn-ghost btn-sm" type="button">Back to Menu</button>
+          </header>
+
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Master Volume <strong id="val-master-vol">75%</strong></span>
+              <input id="setting-master-vol" type="range" min="0" max="100" value="75" />
+            </label>
+            <label class="setting-row">
+              <span>Music Volume <strong id="val-music-vol">45%</strong></span>
+              <input id="setting-music-vol" type="range" min="0" max="100" value="45" />
+            </label>
+            <label class="setting-row">
+              <span>SFX Volume <strong id="val-sfx-vol">80%</strong></span>
+              <input id="setting-sfx-vol" type="range" min="0" max="100" value="80" />
+            </label>
+            <label class="setting-toggle">
+              <span>Mute All Audio</span>
+              <input id="setting-mute" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="settings-danger-zone">
+            <button id="btn-reset-progress" class="btn btn-danger-outline" type="button">Reset Saved Progress</button>
+            <p id="settings-status" class="settings-status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLACEHOLDER HUD SHELL FOR STATE TRANSITION -->
+      <section id="screen-hud" class="ui-overlay hidden" aria-hidden="true"></section>
+
+      <!-- CONFIRM RESET MODAL -->
+      <div id="confirm-reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-reset-title">
+        <div class="confirm-dialog glass-panel">
+          <h3 id="confirm-reset-title">Reset Observatory Progress?</h3>
+          <p>This will clear unlocked levels, best scores, and earned stars from local storage.</p>
+          <div class="confirm-actions">
+            <button id="btn-reset-cancel" class="btn btn-ghost" type="button">Cancel</button>
+            <button id="btn-reset-confirm" class="btn btn-danger" type="button">Reset Progress</button>
+          </div>
+        </div>
+      </div>
     </main>
 
     <noscript>
