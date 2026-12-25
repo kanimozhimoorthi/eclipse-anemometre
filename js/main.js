@@ -12,6 +12,7 @@ import { Tower } from './tower.js';
 import { WindSystem } from './windSystem.js';
 import { TideSystem } from './tideSystem.js';
 import { EclipseSystem } from './eclipseSystem.js';
+import { NetworkSystem } from './networkSystem.js';
 import { pointInCircle, distance } from './collision.js';
 
 export function bootApp() {
@@ -36,16 +37,20 @@ export function bootApp() {
     enabled: true,
     zones: [{ originX: 640, originY: 482, rx: 320, ry: 55, speed: 0.35, phase: 1.1, penumbraRadius: 175, umbraRadius: 82 }],
   });
+  const networkSystem = new NetworkSystem();
   game.setTideSystem(tideSystem);
   game.setEclipseSystem(eclipseSystem);
+  game.setNetworkSystem(networkSystem);
   game.setWindSystem(windSystem);
   game.registerSystem(tideSystem);
   game.registerSystem(eclipseSystem);
+  game.registerSystem(networkSystem);
   game.registerSystem(windSystem);
 
   const createInteractiveTowers = () => [
-    new Tower({ id: 1, label: 'T-01 NORTH', x: 420, y: 455, mastHeight: 80, targetSpeed: 48, initialSpeed: 38, sensitivity: 1.0 }),
-    new Tower({ id: 2, label: 'T-02 SOUTH', x: 860, y: 495, mastHeight: 80, targetSpeed: 54, initialSpeed: 40, sensitivity: 1.0 }),
+    new Tower({ id: 1, label: 'T-01 NORTH', x: 395, y: 450, mastHeight: 80, targetSpeed: 48, initialSpeed: 38, sensitivity: 1.0 }),
+    new Tower({ id: 2, label: 'T-02 CENTRAL', x: 640, y: 525, mastHeight: 80, targetSpeed: 54, initialSpeed: 44, sensitivity: 1.0 }),
+    new Tower({ id: 3, label: 'T-03 EAST', x: 885, y: 460, mastHeight: 80, targetSpeed: 50, initialSpeed: 46, sensitivity: 1.0 }),
   ];
 
   const startObservatorySession = () => {
@@ -55,6 +60,10 @@ export function bootApp() {
       enabled: true,
       zones: [{ originX: 640, originY: 482, rx: 320, ry: 55, speed: 0.35, phase: 1.1, penumbraRadius: 175, umbraRadius: 82 }],
     });
+    networkSystem.configure([
+      { from: 1, to: 2, weight: 0.28, bidirectional: true },
+      { from: 2, to: 3, weight: 0.28, bidirectional: true },
+    ]);
     windSystem.configure({
       baseSpeed: 44,
       ebbDirectionRad: 0,

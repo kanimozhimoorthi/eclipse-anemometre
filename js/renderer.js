@@ -191,6 +191,7 @@ export class Renderer {
     this._drawObservatoryDome(ctx, game.elapsed);
     this._drawBalconyDeck(ctx);
     this._drawEclipseShadows(ctx, game.eclipseSystem, game.elapsed);
+    this._drawNetworkConduits(ctx, game);
     this._drawWindDirectionVectors(ctx, game);
     this._drawTideMarker(ctx, game.tideSystem);
 
@@ -202,6 +203,79 @@ export class Renderer {
     for (let i = 0; i < towers.length; i += 1) {
       this._drawTower(ctx, towers[i], game.elapsed);
     }
+  }
+
+  _drawNetworkConduits(ctx, game) {
+    const net = game.networkSystem;
+    const towers = game.towers || [];
+    if (!net || net.connections.length === 0 || towers.length === 0) return;
+
+    const byId = new Map();
+    for (const t of towers) byId.set(t.id, t);
+
+    ctx.save();
+    for (let i = 0; i < net.connections.length; i += 1) {
+      const edge = net.connections[i];
+      const a = byId.get(edge.from);
+      const b = byId.get(edge.to);
+      if (!a || !b) continue;
+
+      const selectedHighlight = a.selected || b.selected;
+      const flow = edge.currentFlow;
+      const absFlow = Math.abs(flow);
+
+      // Outer conduit casing
+      ctx.strokeStyle = edge.disturbed
+        ? 'rgba(244, 63, 94, 0.5)'
+        : (selectedHighlight ? 'rgba(251, 191, 36, 0.55)' : 'rgba(56, 189, 248, 0.3)');
+      ctx.lineWidth = selectedHighlight ? 5 : 3.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Inner pressurized channel line
+      ctx.strokeStyle = edge.disturbed ? '#f43f5e' : (flow < 0 ? '#fbbf24' : '#38bdf8');
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Animated pressure flow pulses
+      const pulseCount = 3;
+      const dirSign = flow >= 0 ? 1 : -1;
+      const pulseSpeed = (0.35 + Math.min(1.2, absFlow * 0.05)) * dirSign;
+      for (let p = 0; p < pulseCount; p += 1) {
+        let t = (game.elapsed * pulseSpeed + p / pulseCount) % 1;
+        if (t < 0) t += 1;
+        const px = a.x + (b.x - a.x) * t;
+        const py = a.y + (b.y - a.y) * t;
+        ctx.fillStyle = edge.disturbed ? '#fda4af' : (flow < 0 ? '#fde68a' : '#7dd3fc');
+        ctx.beginPath();
+        ctx.arc(px, py, selectedHighlight ? 4 : 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Direction arrow badge at midpoint for unidirectional or highlighted edges
+      if (!edge.bidirectional || selectedHighlight) {
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5;
+        const angle = Math.atan2(b.y - a.y, b.x - a.x) + (flow < 0 ? Math.PI : 0);
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(angle);
+        ctx.fillStyle = edge.disturbed ? '#f43f5e' : '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(7, 0);
+        ctx.lineTo(-4, -4.5);
+        ctx.lineTo(-4, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
   }
 
   _drawEclipseShadows(ctx, eclipseSystem, elapsed) {
