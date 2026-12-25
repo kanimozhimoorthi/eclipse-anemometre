@@ -173,14 +173,17 @@
       <!-- GAMEPLAY HUD & CALIBRATION SIDE PANEL -->
       <section id="screen-hud" class="ui-overlay hud-overlay hidden" aria-hidden="true">
         <div class="hud-top-bar glass-panel">
-          <span class="hud-chip" id="hud-stage-label">LEVEL 01 — FIRST LIGHT</span>
+          <span class="hud-chip hud-chip-title" id="hud-stage-label">LEVEL 01 — FIRST LIGHT</span>
+          <span class="hud-chip" id="hud-score-readout">Score: 0</span>
           <span class="hud-chip" id="hud-timer-readout">Time: 02:00</span>
           <span class="hud-chip" id="hud-wind-readout">Wind: 42 kt E</span>
           <span class="hud-chip" id="hud-tide-readout">Tide: STEADY EBB</span>
           <span class="hud-chip" id="hud-eclipse-readout">Eclipse: CLEAR</span>
           <span class="hud-chip" id="hud-sync-count">Synced: 0/2</span>
-          <button id="btn-hud-restart" class="btn btn-ghost btn-sm" type="button">Restart</button>
-          <button id="btn-hud-menu" class="btn btn-ghost btn-sm" type="button">Main Menu</button>
+          <div class="hud-top-actions">
+            <button id="btn-hud-pause" class="btn btn-ghost btn-sm" type="button">Pause</button>
+            <button id="btn-hud-restart" class="btn btn-ghost btn-sm" type="button">Restart</button>
+          </div>
         </div>
 
         <aside id="tower-inspector" class="tower-panel glass-panel" aria-label="Tower Calibration Panel">
@@ -262,6 +265,94 @@
             </div>
           </div>
           <span id="hud-hold-readout" class="hud-chip">Hold: 0.0/4.0s</span>
+        </div>
+      </section>
+
+      <!-- PAUSE SCREEN -->
+      <section id="screen-pause" class="ui-overlay screen-panel hidden" aria-label="Paused" aria-hidden="true">
+        <div class="modal-panel glass-panel modal-narrow center-card">
+          <span class="eyebrow-badge">SIMULATION PAUSED</span>
+          <h2>Observatory Hold</h2>
+          <p class="menu-subtitle">Timers, tide reversals, and eclipse shadows are paused.</p>
+          <div class="menu-actions">
+            <button id="btn-pause-resume" class="btn btn-primary" type="button">Resume</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Level</button>
+            <div class="menu-actions-row">
+              <button id="btn-pause-settings" class="btn btn-ghost" type="button">Settings</button>
+              <button id="btn-pause-menu" class="btn btn-ghost" type="button">Main Menu</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETION / VICTORY SCREEN -->
+      <section id="screen-victory" class="ui-overlay screen-panel hidden" aria-label="Level Complete" aria-hidden="true">
+        <div class="modal-panel glass-panel modal-narrow center-card">
+          <span class="eyebrow-badge">SYNCHRONIZATION LOCKED</span>
+          <h2 id="win-title">Level Complete!</h2>
+          <div id="win-stars" class="result-stars" aria-label="Stars earned">★★★</div>
+          <p id="win-new-best" class="new-best-badge hidden">NEW BEST SCORE</p>
+
+          <div class="results-grid">
+            <div class="result-stat"><span>Final Score</span><strong id="win-score">0</strong></div>
+            <div class="result-stat"><span>Completion Time</span><strong id="win-time">00:00</strong></div>
+            <div class="result-stat"><span>Accuracy</span><strong id="win-accuracy">100%</strong></div>
+            <div class="result-stat"><span>Avg Stability</span><strong id="win-stability">100%</strong></div>
+            <div class="result-stat"><span>Adjustments</span><strong id="win-adjustments">0</strong></div>
+            <div class="result-stat"><span>Tower Faults</span><strong id="win-failures">0</strong></div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-win-next" class="btn btn-primary" type="button">Next Level</button>
+            <div class="menu-actions-row">
+              <button id="btn-win-replay" class="btn btn-secondary" type="button">Replay</button>
+              <button id="btn-win-menu" class="btn btn-ghost" type="button">Main Menu</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER SCREEN -->
+      <section id="screen-gameover" class="ui-overlay screen-panel hidden" aria-label="Mission Failed" aria-hidden="true">
+        <div class="modal-panel glass-panel modal-narrow center-card">
+          <span class="eyebrow-badge eyebrow-danger">MISSION FAILED</span>
+          <h2>Network Offline</h2>
+          <p id="fail-reason" class="menu-subtitle">The observatory network could not maintain synchronization.</p>
+
+          <div class="results-grid">
+            <div class="result-stat"><span>Time Elapsed</span><strong id="fail-time">00:00</strong></div>
+            <div class="result-stat"><span>Accuracy</span><strong id="fail-accuracy">0%</strong></div>
+            <div class="result-stat"><span>Avg Stability</span><strong id="fail-stability">0%</strong></div>
+            <div class="result-stat"><span>Tower Faults</span><strong id="fail-failures">0</strong></div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-fail-retry" class="btn btn-primary" type="button">Retry Level</button>
+            <button id="btn-fail-levels" class="btn btn-secondary" type="button">Return to Level Selection</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRAND OBSERVATORY COMPLETION SCREEN -->
+      <section id="screen-grand" class="ui-overlay screen-panel hidden" aria-label="Grand Observatory Complete" aria-hidden="true">
+        <div class="modal-panel glass-panel modal-narrow center-card grand-card">
+          <img src="./assets/icons/anemometer-badge.svg" alt="" class="menu-emblem" width="74" height="74" />
+          <span class="eyebrow-badge">GRAND ECLIPSE COMPLETE</span>
+          <h2 class="game-title">Master Wind Engineer</h2>
+          <div id="grand-stars" class="result-stars">★★★</div>
+          <p class="menu-subtitle">
+            All seven Grand Observatory Dome towers held perfect harmonic synchronization through totality and reversing tides.
+          </p>
+          <div class="results-grid">
+            <div class="result-stat"><span>Final Score</span><strong id="grand-score">0</strong></div>
+            <div class="result-stat"><span>Total Campaign Stars</span><strong id="grand-total-stars">0 / 18</strong></div>
+            <div class="result-stat"><span>Accuracy</span><strong id="grand-accuracy">100%</strong></div>
+            <div class="result-stat"><span>Avg Stability</span><strong id="grand-stability">100%</strong></div>
+          </div>
+          <div class="menu-actions">
+            <button id="btn-grand-levels" class="btn btn-primary" type="button">Level Selection</button>
+            <button id="btn-grand-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
         </div>
       </section>
 

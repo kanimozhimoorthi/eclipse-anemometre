@@ -33,7 +33,30 @@ export function bootApp() {
   const windSystem = new WindSystem({ baseSpeed: 42 });
   const eclipseSystem = new EclipseSystem({ enabled: false, zones: [] });
   const networkSystem = new NetworkSystem();
-  const levelManager = new LevelManager({ game, audio, saveSystem });
+  let ui = null;
+  const levelManager = new LevelManager({
+    game,
+    audio,
+    saveSystem,
+    onLevelComplete: (summary) => ui?.showVictoryScreen(summary),
+    onLevelFail: (summary) => ui?.showGameOverScreen(summary),
+  });
+
+  // Audio warnings on tide reversal and eclipse totality
+  game.onTideTransitionStart = () => {
+    audio.playTideWarning();
+    game.showFeedback('Tide reversing! Align anemometer vanes for incoming current.', 3.2);
+  };
+  let wasInUmbra = false;
+  game.registerSystem({
+    update: () => {
+      const inUmbra = Boolean(game.eclipseSystem?.anyUmbra);
+      if (inUmbra && !wasInUmbra) {
+        audio.playEclipseWarning();
+      }
+      wasInUmbra = inUmbra;
+    },
+  });
 
   game.setTideSystem(tideSystem);
   game.setEclipseSystem(eclipseSystem);
@@ -47,12 +70,15 @@ export function bootApp() {
   game.registerSystem(windSystem);
   game.registerSystem(levelManager);
 
-  const ui = new UIManager({
+  ui = new UIManager({
     game,
     audio,
     saveSystem,
     onStartLevel: (levelId) => levelManager.loadLevel(levelId),
-    onCalibrate: () => levelManager.recordAdjustment(),
+    onCalibrate: () => {
+      levelManager.recordAdjustment();
+      audio.playCalibrate();
+    },
   });
 
   // Refresh HUD during active gameplay

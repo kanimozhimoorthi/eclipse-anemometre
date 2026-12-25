@@ -20,7 +20,12 @@ export class UIManager {
       [GameState.HOW_TO_PLAY]: document.getElementById('screen-howto'),
       [GameState.SETTINGS]: document.getElementById('screen-settings'),
       [GameState.PLAYING]: document.getElementById('screen-hud'),
+      [GameState.PAUSED]: document.getElementById('screen-pause'),
+      [GameState.VICTORY]: document.getElementById('screen-victory'),
+      [GameState.GAME_OVER]: document.getElementById('screen-gameover'),
+      [GameState.GRAND_COMPLETE]: document.getElementById('screen-grand'),
     };
+    this._settingsReturnState = GameState.MENU;
 
     this.soundToggleBtn = document.getElementById('btn-sound-toggle');
     this.soundLabelEl = document.getElementById('sound-toggle-label');
@@ -60,16 +65,46 @@ export class UIManager {
 
     bindNav('btn-levels', () => this.game.setState(GameState.LEVEL_SELECT));
     bindNav('btn-howto', () => this.game.setState(GameState.HOW_TO_PLAY));
-    bindNav('btn-settings', () => this.game.setState(GameState.SETTINGS));
+    bindNav('btn-settings', () => {
+      this._settingsReturnState = GameState.MENU;
+      this.game.setState(GameState.SETTINGS);
+    });
 
     bindNav('btn-levels-back', () => this.game.setState(GameState.MENU));
     bindNav('btn-howto-back', () => this.game.setState(GameState.MENU));
-    bindNav('btn-settings-back', () => this.game.setState(GameState.MENU));
-    bindNav('btn-hud-menu', () => this.game.setState(GameState.MENU));
+    bindNav('btn-settings-back', () => this.game.setState(this._settingsReturnState));
+    bindNav('btn-hud-pause', () => this.game.togglePause());
     bindNav('btn-hud-restart', () => this.game.levelManager?.restartLevel());
+
+    // Pause screen controls
+    bindNav('btn-pause-resume', () => this.game.setState(GameState.PLAYING));
+    bindNav('btn-pause-restart', () => this.game.levelManager?.restartLevel());
+    bindNav('btn-pause-settings', () => {
+      this._settingsReturnState = GameState.PAUSED;
+      this.game.setState(GameState.SETTINGS);
+    });
+    bindNav('btn-pause-menu', () => this.game.setState(GameState.MENU));
+
+    // Victory screen controls
+    bindNav('btn-win-next', () => {
+      const nextId = (this.game.levelManager?.currentLevel?.id ?? 0) + 1;
+      if (nextId <= LEVELS.length) this.onStartLevel?.(nextId);
+      else this.game.setState(GameState.LEVEL_SELECT);
+    });
+    bindNav('btn-win-replay', () => this.game.levelManager?.restartLevel());
+    bindNav('btn-win-menu', () => this.game.setState(GameState.MENU));
+
+    // Game-over screen controls
+    bindNav('btn-fail-retry', () => this.game.levelManager?.restartLevel());
+    bindNav('btn-fail-levels', () => this.game.setState(GameState.LEVEL_SELECT));
+
+    // Grand completion controls
+    bindNav('btn-grand-levels', () => this.game.setState(GameState.LEVEL_SELECT));
+    bindNav('btn-grand-menu', () => this.game.setState(GameState.MENU));
 
     bindNav('btn-sound-toggle', () => {
       this.audio?.toggleMute();
+      this.saveSystem?.updateAudioSettings(this.audio.settings);
       this.syncAudioControls();
     });
 
@@ -80,18 +115,22 @@ export class UIManager {
 
     masterSlider?.addEventListener('input', (e) => {
       this.audio?.setVolume('master', Number(e.target.value) / 100);
+      this.saveSystem?.updateAudioSettings(this.audio.settings);
       this.syncAudioControls();
     });
     musicSlider?.addEventListener('input', (e) => {
       this.audio?.setVolume('music', Number(e.target.value) / 100);
+      this.saveSystem?.updateAudioSettings(this.audio.settings);
       this.syncAudioControls();
     });
     sfxSlider?.addEventListener('input', (e) => {
       this.audio?.setVolume('sfx', Number(e.target.value) / 100);
+      this.saveSystem?.updateAudioSettings(this.audio.settings);
       this.syncAudioControls();
     });
     muteCheckbox?.addEventListener('change', (e) => {
       this.audio?.setMuted(e.target.checked);
+      this.saveSystem?.updateAudioSettings(this.audio.settings);
       this.syncAudioControls();
     });
 
@@ -225,6 +264,9 @@ export class UIManager {
       const stageEl = document.getElementById('hud-stage-label');
       if (stageEl) stageEl.textContent = `${lm.currentLevel.code} — ${lm.currentLevel.title.toUpperCase()}`;
 
+      const scoreEl = document.getElementById('hud-score-readout');
+      if (scoreEl) scoreEl.textContent = `Score: ${lm.getLiveScoreEstimate().toLocaleString()}`;
+
       const timerEl = document.getElementById('hud-timer-readout');
       if (timerEl) {
         const secs = Math.ceil(lm.remainingTime);
@@ -353,6 +395,56 @@ export class UIManager {
 
     const muteCheckbox = document.getElementById('setting-mute');
     if (muteCheckbox) muteCheckbox.checked = muted;
+  }
+
+  showVictoryScreen(summary) {
+    const fmtTime = (sec) => {
+      const s = Math.max(0, Math.round(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const setText = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
+    const starsStr = `${'★'.repeat(summary.stars)}${'☆'.repeat(Math.max(0, 3 - summary.stars))}`;
+
+    if (summary.levelId >= LEVELS.length) {
+      setText('grand-stars', starsStr);
+      setText('grand-score', summary.score.toLocaleString());
+      setText('grand-total-stars', `${this.saveSystem?.getTotalStars() ?? summary.stars} / ${LEVELS.length * 3}`);
+      setText('grand-accuracy', `${summary.accuracy}%`);
+      setText('grand-stability', `${summary.stability}%`);
+      this.game.setState(GameState.GRAND_COMPLETE);
+      return;
+    }
+
+    setText('win-title', `${summary.code}: ${summary.title}`);
+    setText('win-stars', starsStr);
+    setText('win-score', summary.score.toLocaleString());
+    setText('win-time', fmtTime(summary.time));
+    setText('win-accuracy', `${summary.accuracy}%`);
+    setText('win-stability', `${summary.stability}%`);
+    setText('win-adjustments', String(summary.adjustments));
+    setText('win-failures', String(summary.failures));
+    document.getElementById('win-new-best')?.classList.toggle('hidden', !summary.isNewBest);
+    this.game.setState(GameState.VICTORY);
+  }
+
+  showGameOverScreen(summary) {
+    const fmtTime = (sec) => {
+      const s = Math.max(0, Math.round(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const setText = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
+    setText('fail-reason', summary.reason || 'Synchronization lost.');
+    setText('fail-time', fmtTime(summary.time));
+    setText('fail-accuracy', `${summary.accuracy}%`);
+    setText('fail-stability', `${summary.stability}%`);
+    setText('fail-failures', String(summary.failures));
+    this.game.setState(GameState.GAME_OVER);
   }
 
   syncScreenVisibility(state) {
