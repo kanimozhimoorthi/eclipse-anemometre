@@ -1,0 +1,114 @@
+:root {
+  --bg-void: #070b1a;
+  --bg-navy: #0e1633;
+  --bg-purple: #1c1542;
+  --panel-bg: rgba(12, 18, 43, 0.86);
+  --panel-border: rgba(148, 163, 184, 0.24);
+  --eclipse-orange: #f97316;
+  --solar-gold: #fbbf24;
+  --wind-cyan: #38bdf8;
+  --silver-trim: #cbd5e1;
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+  --danger-red: #f43f5e;
+  --ok-emerald: #34d399;
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Consolas", "Courier New", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, var(--bg-purple) 0%, var(--bg-navy) 45%, var(--bg-void) 100%);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.app-shell {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.stage-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.boot-banner {
+  position: absolute;
+  inset: auto;
+  max-width: min(90vw, 560px);
+  padding: 24px 28px;
+  border-radius: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(249, 115, 22, 0.16);
+  backdrop-filter: blur(12px);
+  text-align: center;
+  pointer-events: none;
+}
+
+.boot-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--wind-cyan);
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.boot-banner h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.4rem, 3.2vw, 2.2rem);
+  letter-spacing: 0.12em;
+  background: linear-gradient(120deg, var(--silver-trim) 0%, var(--solar-gold) 55%, var(--eclipse-orange) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.boot-banner p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 768px) {
+  .boot-banner {
+    padding: 18px 20px;
+  }
+}

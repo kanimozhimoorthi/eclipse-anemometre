@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Eclipse Anemometer — Calibrate observatory wind-speed tower networks across reversing tides and sweeping solar eclipses." />
+  <title>ECLIPSE ANEMOMETER</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app-root" class="app-shell">
+    <main class="stage-container" aria-label="Eclipse Anemometer Observatory Stage">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Observatory Wind Network Canvas"></canvas>
+      <div id="boot-banner" class="boot-banner" role="status">
+        <span class="boot-badge">OBSERVATORY CALIBRATION TERMINAL</span>
+        <h1>ECLIPSE ANEMOMETER</h1>
+        <p id="boot-status">Initializing astronomical telemetry…</p>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
