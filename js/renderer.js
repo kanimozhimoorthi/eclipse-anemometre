@@ -190,6 +190,7 @@ export class Renderer {
     this._drawOceanHorizon(ctx, game.elapsed, game.tideVisualShift || 0, game.tideSystem);
     this._drawObservatoryDome(ctx, game.elapsed);
     this._drawBalconyDeck(ctx);
+    this._drawEclipseShadows(ctx, game.eclipseSystem, game.elapsed);
     this._drawWindDirectionVectors(ctx, game);
     this._drawTideMarker(ctx, game.tideSystem);
 
@@ -201,6 +202,83 @@ export class Renderer {
     for (let i = 0; i < towers.length; i += 1) {
       this._drawTower(ctx, towers[i], game.elapsed);
     }
+  }
+
+  _drawEclipseShadows(ctx, eclipseSystem, elapsed) {
+    if (!eclipseSystem || !eclipseSystem.enabled || eclipseSystem.zones.length === 0) return;
+
+    ctx.save();
+    // Clip shadows cleanly to observatory balcony footprint + gentle atmospheric apron
+    ctx.beginPath();
+    ctx.ellipse(WORLD_WIDTH * 0.5, 490, 508, 192, 0, 0, Math.PI * 2);
+    ctx.clip();
+
+    for (let i = 0; i < eclipseSystem.zones.length; i += 1) {
+      const z = eclipseSystem.zones[i];
+
+      // Subtle dashed trajectory guide across deck
+      ctx.save();
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.2)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      if (z.sweepMode === 'orbit') {
+        ctx.ellipse(z.originX, z.originY, z.rx, z.ry, 0, 0, Math.PI * 2);
+      } else {
+        ctx.moveTo(z.originX - z.rx, z.originY);
+        ctx.lineTo(z.originX + z.rx, z.originY);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Predicted position marker (2s lookahead)
+      const pred = eclipseSystem.getPredictedPosition(z, 2.2);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.ellipse(pred.x, pred.y, z.umbraRadius > 0 ? z.umbraRadius * 0.65 : z.penumbraRadius * 0.35, 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Penumbra partial-shadow gradient
+      const penGrad = ctx.createRadialGradient(z.x, z.y, z.umbraRadius * 0.4, z.x, z.y, z.penumbraRadius);
+      penGrad.addColorStop(0, 'rgba(18, 10, 42, 0.72)');
+      penGrad.addColorStop(0.55, 'rgba(28, 16, 58, 0.54)');
+      penGrad.addColorStop(0.88, 'rgba(249, 115, 22, 0.16)');
+      penGrad.addColorStop(1, 'rgba(6, 9, 22, 0)');
+      ctx.fillStyle = penGrad;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.penumbraRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Penumbra rim ring
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.penumbraRadius - 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Umbra deep core (if total eclipse zone)
+      if (z.umbraRadius > 0) {
+        const pulse = 1 + Math.sin(elapsed * 3.1 + i) * 0.025;
+        const umbGrad = ctx.createRadialGradient(z.x, z.y, 4, z.x, z.y, z.umbraRadius * pulse);
+        umbGrad.addColorStop(0, 'rgba(3, 5, 14, 0.92)');
+        umbGrad.addColorStop(0.75, 'rgba(7, 8, 26, 0.84)');
+        umbGrad.addColorStop(1, 'rgba(28, 16, 58, 0)');
+        ctx.fillStyle = umbGrad;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.umbraRadius * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.umbraRadius * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   _drawWindDirectionVectors(ctx, game) {
@@ -563,11 +641,19 @@ export class Renderer {
     // Compact radial wind-speed dial gauge above/beside mast
     this._drawTowerGauge(ctx, tower, x, hubY - 46);
 
-    // Tower name & stability readout below plinth
+    // Tower name & shadow coverage badge below plinth
     ctx.fillStyle = inRange ? '#6ee7b7' : '#f1f5f9';
     ctx.font = '700 12px ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.fillText(tower.label, x, y + 36);
+
+    if (tower.umbraCoverage > 0.08 || tower.penumbraCoverage > 0.08) {
+      const isU = tower.umbraCoverage > 0.08;
+      const pct = Math.round((isU ? tower.umbraCoverage : tower.penumbraCoverage) * 100);
+      ctx.fillStyle = isU ? '#fb7185' : '#fbbf24';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.fillText(`${isU ? 'UMBRA' : 'PENUMBRA'} ${pct}%`, x, y + 50);
+    }
 
     ctx.restore();
   }

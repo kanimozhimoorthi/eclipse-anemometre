@@ -11,6 +11,7 @@ import { UIManager } from './ui.js';
 import { Tower } from './tower.js';
 import { WindSystem } from './windSystem.js';
 import { TideSystem } from './tideSystem.js';
+import { EclipseSystem } from './eclipseSystem.js';
 import { pointInCircle, distance } from './collision.js';
 
 export function bootApp() {
@@ -31,9 +32,15 @@ export function bootApp() {
     gustAmplitude: 2.5,
     spatialGradient: 0.08,
   });
+  const eclipseSystem = new EclipseSystem({
+    enabled: true,
+    zones: [{ originX: 640, originY: 482, rx: 320, ry: 55, speed: 0.35, phase: 1.1, penumbraRadius: 175, umbraRadius: 82 }],
+  });
   game.setTideSystem(tideSystem);
+  game.setEclipseSystem(eclipseSystem);
   game.setWindSystem(windSystem);
   game.registerSystem(tideSystem);
+  game.registerSystem(eclipseSystem);
   game.registerSystem(windSystem);
 
   const createInteractiveTowers = () => [
@@ -42,8 +49,12 @@ export function bootApp() {
   ];
 
   const startObservatorySession = () => {
-    game.skyTint = 'coastal';
+    game.skyTint = 'night';
     tideSystem.configure({ enabled: true, ebbDuration: 18, floodDuration: 18, transitionDuration: 3.5 });
+    eclipseSystem.configure({
+      enabled: true,
+      zones: [{ originX: 640, originY: 482, rx: 320, ry: 55, speed: 0.35, phase: 1.1, penumbraRadius: 175, umbraRadius: 82 }],
+    });
     windSystem.configure({
       baseSpeed: 44,
       ebbDirectionRad: 0,

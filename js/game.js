@@ -40,6 +40,7 @@ export class Game {
     this.towers = [];
     this.windSystem = null;
     this.tideSystem = null;
+    this.eclipseSystem = null;
     this.selectedTowerId = null;
     this.tideVisualShift = 0;
     this.ambientWindSpeed = 42;
@@ -83,6 +84,10 @@ export class Game {
 
   setTideSystem(tideSystem) {
     this.tideSystem = tideSystem;
+  }
+
+  setEclipseSystem(eclipseSystem) {
+    this.eclipseSystem = eclipseSystem;
   }
 
   onStateChange(listener) {

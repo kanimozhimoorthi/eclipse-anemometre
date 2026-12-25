@@ -40,6 +40,7 @@ export class Tower {
     // Shadow & stability fields (expanded in Milestones 08 & 10)
     this.penumbraCoverage = 0;
     this.umbraCoverage = 0;
+    this.shadowSuppression = 0;
     this.stability = config.stability ?? 100;
     this.stabilizeBuffTimer = 0;
     this.malfunctionTimer = 0;
@@ -110,9 +111,11 @@ export class Tower {
   updateGauge(dt, ambientSpeed = 42, ambientDirRad = 0) {
     const align = this.computeAlignment(ambientDirRad);
     const damperFactor = 1 - 0.42 * this.resistance;
-    const shadowFactor = 1 - 0.34 * this.penumbraCoverage - 0.65 * this.umbraCoverage;
+    const shadowFactor = this.shadowSuppression > 0
+      ? 1 - this.shadowSuppression
+      : 1 - 0.34 * Math.max(0, this.penumbraCoverage - this.umbraCoverage) - 0.66 * this.umbraCoverage;
 
-    this.rawIntakeSpeed = ambientSpeed * this.baseExposure * align * this.sensitivity * damperFactor * Math.max(0.2, shadowFactor);
+    this.rawIntakeSpeed = ambientSpeed * this.baseExposure * align * this.sensitivity * damperFactor * clamp(shadowFactor, 0.22, 1);
 
     const targetOutput = clamp(
       this.rawIntakeSpeed + this.networkDelta + this.disturbanceNoise,

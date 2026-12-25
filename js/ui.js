@@ -182,6 +182,13 @@ export class UIManager {
       tideEl.classList.toggle('is-warning', ts.warningActive);
     }
 
+    const eclipseEl = document.getElementById('hud-eclipse-readout');
+    if (eclipseEl && this.game.eclipseSystem) {
+      const es = this.game.eclipseSystem;
+      eclipseEl.textContent = `Eclipse: ${es.activeStatus}`;
+      eclipseEl.classList.toggle('is-warning', es.warningActive);
+    }
+
     const t = this.game.selectedTower;
     if (!t) return;
 
