@@ -1,4 +1,4 @@
-# OS & Editor files
+# OS & Editor artifacts
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -6,13 +6,15 @@ desktop.ini
 .vscode/
 .idea/
 
-# Dependencies & Build artifacts
+# Dependencies & Build outputs
 node_modules/
 dist/
 build/
 .cache/
 
-# Local test artifacts
+# Local test & verification scratch
 test-results/
 tmp/
 *.tmp
+*.png
+!assets/images/*.png

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <radialGradient id="eclipseRing" cx="50%" cy="50%" r="50%">
+      <stop offset="48%" stop-color="#fbbf24" stop-opacity="0.9"/>
+      <stop offset="74%" stop-color="#f97316" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#1c1542" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="60" cy="60" r="54" fill="url(#eclipseRing)"/>
+  <circle cx="60" cy="60" r="36" fill="#0b1026" stroke="#cbd5e1" stroke-opacity="0.35" stroke-width="1.5"/>
+  <circle cx="60" cy="60" r="26" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="60" y1="18" x2="60" y2="102" stroke="#cbd5e1" stroke-opacity="0.55" stroke-width="2"/>
+  <line x1="18" y1="60" x2="102" y2="60" stroke="#cbd5e1" stroke-opacity="0.55" stroke-width="2"/>
+  <circle cx="60" cy="18" r="5.5" fill="#38bdf8"/>
+  <circle cx="102" cy="60" r="5.5" fill="#fbbf24"/>
+  <circle cx="60" cy="102" r="5.5" fill="#38bdf8"/>
+  <circle cx="18" cy="60" r="5.5" fill="#fbbf24"/>
+  <circle cx="60" cy="60" r="7" fill="#e2e8f0" stroke="#070b1a" stroke-width="2"/>
+</svg>
