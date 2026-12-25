@@ -43,6 +43,11 @@ export class Game {
     this.eclipseSystem = null;
     this.networkSystem = null;
     this.selectedTowerId = null;
+    this.stabilizationCharges = 3;
+    this.maxStabilizationCharges = 3;
+    this.collapseTimer = 0;
+    this.feedbackBanner = '';
+    this.feedbackTimer = 0;
     this.tideVisualShift = 0;
     this.ambientWindSpeed = 42;
     this.ambientWindDir = 0;
@@ -93,6 +98,46 @@ export class Game {
 
   setNetworkSystem(networkSystem) {
     this.networkSystem = networkSystem;
+  }
+
+  setResources(charges) {
+    this.stabilizationCharges = charges;
+    this.maxStabilizationCharges = charges;
+    this.collapseTimer = 0;
+  }
+
+  showFeedback(msg, duration = 2.4) {
+    this.feedbackBanner = msg;
+    this.feedbackTimer = duration;
+  }
+
+  activateStabilizationOnSelected() {
+    const tower = this.selectedTower;
+    if (!tower) return { ok: false, reason: 'none' };
+    if (this.stabilizationCharges <= 0) {
+      this.showFeedback('No stabilization charges remaining!');
+      return { ok: false, reason: 'empty' };
+    }
+    if (!tower.isMalfunctioning && tower.stability >= 96 && tower.umbraCoverage < 0.1) {
+      this.showFeedback(`${tower.label} stability already optimal.`);
+      return { ok: false, reason: 'unneeded' };
+    }
+
+    this.stabilizationCharges -= 1;
+    tower.applyStabilization();
+    this.particles?.emitBurst(tower.x, tower.y - tower.mastHeight * 0.5, 16, '#34d399', 110);
+
+    // Radiate harmonic recovery to connected neighbors
+    if (this.networkSystem) {
+      const neighbors = this.networkSystem.getNeighbors(tower.id);
+      for (const nId of neighbors) {
+        const neighbor = this.towers.find((t) => t.id === nId);
+        neighbor?.receiveNeighborPulse(12);
+      }
+    }
+
+    this.showFeedback(`Stabilized ${tower.label} (+45% stability & 6s shield)`);
+    return { ok: true };
   }
 
   onStateChange(listener) {
@@ -164,6 +209,10 @@ export class Game {
 
     if (this.state === GameState.PLAYING) {
       this.simElapsed += dt;
+      if (this.feedbackTimer > 0) {
+        this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+        if (this.feedbackTimer === 0) this.feedbackBanner = '';
+      }
       for (let i = 0; i < this.systems.length; i += 1) {
         this.systems[i].update?.(dt, this);
       }

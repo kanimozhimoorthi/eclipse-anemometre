@@ -157,6 +157,13 @@ export class UIManager {
       this.onCalibrate?.(tower);
       this.refreshHud();
     });
+
+    const stabBtn = document.getElementById('btn-stabilize');
+    stabBtn?.addEventListener('click', () => {
+      this.audio?.playClick();
+      this.game.activateStabilizationOnSelected();
+      this.refreshHud();
+    });
   }
 
   refreshHud() {
@@ -207,9 +214,23 @@ export class UIManager {
     const statusPill = document.getElementById('panel-tower-status');
     if (statusPill) {
       const ok = t.isInTargetRange;
-      statusPill.textContent = ok ? 'IN RANGE' : 'ADJUSTING';
+      statusPill.textContent = t.isMalfunctioning ? 'FAULT' : (ok ? 'IN RANGE' : 'ADJUSTING');
       statusPill.classList.toggle('is-synced', ok);
     }
+
+    setText('panel-stability-val', `${Math.round(t.stability)}%`);
+    setText('panel-charges-count', String(this.game.stabilizationCharges));
+    const stabFill = document.getElementById('panel-stability-fill');
+    if (stabFill) {
+      stabFill.style.width = `${Math.round(t.stability)}%`;
+      stabFill.classList.toggle('is-warn', t.stability < 60 && t.stability >= 30);
+      stabFill.classList.toggle('is-danger', t.stability < 30);
+    }
+    const stabBtn = document.getElementById('btn-stabilize');
+    if (stabBtn) {
+      stabBtn.disabled = this.game.stabilizationCharges <= 0;
+    }
+    setText('hud-feedback-toast', this.game.feedbackBanner || '');
 
     const sensSlider = document.getElementById('slider-sensitivity');
     if (sensSlider && document.activeElement !== sensSlider) {

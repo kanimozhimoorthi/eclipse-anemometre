@@ -235,6 +235,20 @@
               <button id="btn-res-up" class="btn btn-ghost btn-step" type="button" aria-label="Increase resistance">+ Damper</button>
             </div>
           </div>
+
+          <div class="stability-block">
+            <div class="control-label-row">
+              <span>Tower Stability</span>
+              <strong id="panel-stability-val">100%</strong>
+            </div>
+            <div class="stability-meter-track">
+              <div id="panel-stability-fill" class="stability-meter-fill" style="width: 100%;"></div>
+            </div>
+            <button id="btn-stabilize" class="btn btn-secondary stabilize-btn" type="button">
+              Activate Stabilization (<span id="panel-charges-count">3</span>) [Space]
+            </button>
+          </div>
+          <p id="hud-feedback-toast" class="hud-feedback-toast" aria-live="polite"></p>
         </aside>
       </section>
 

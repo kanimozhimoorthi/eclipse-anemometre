@@ -607,6 +607,50 @@ input[type="range"] {
   font-family: var(--font-mono);
 }
 
+.stability-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.stability-meter-track {
+  height: 9px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+
+.stability-meter-fill {
+  height: 100%;
+  background: var(--ok-emerald);
+  transition: width 0.12s linear, background-color 0.2s ease;
+}
+
+.stability-meter-fill.is-warn {
+  background: var(--solar-gold);
+}
+
+.stability-meter-fill.is-danger {
+  background: var(--danger-red);
+}
+
+.stabilize-btn {
+  min-height: 40px;
+  font-size: 0.84rem;
+}
+
+.hud-feedback-toast {
+  margin: 0;
+  min-height: 1.1em;
+  font-size: 0.76rem;
+  color: var(--solar-gold);
+  text-align: center;
+}
+
 @media (max-width: 768px) {
   .tower-panel {
     align-self: stretch;

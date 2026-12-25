@@ -76,12 +76,12 @@ export class WindSystem {
     // Emit visible directional wind particles across observatory deck
     this._emitWindStreams(dt, game);
 
-    // Update each tower's intake when network system is not overriding
+    // Update each tower's intake & stability
     const towers = game.towers || [];
     for (let i = 0; i < towers.length; i += 1) {
       const tower = towers[i];
       const localWind = this.getWindAtTower(tower);
-      tower.updateGauge(dt, localWind, this.directionRad);
+      tower.updateGauge(dt, localWind, this.directionRad, this.phase);
     }
   }
 

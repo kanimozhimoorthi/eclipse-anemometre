@@ -715,18 +715,58 @@ export class Renderer {
     // Compact radial wind-speed dial gauge above/beside mast
     this._drawTowerGauge(ctx, tower, x, hubY - 46);
 
-    // Tower name & shadow coverage badge below plinth
-    ctx.fillStyle = inRange ? '#6ee7b7' : '#f1f5f9';
+    // Stabilization aura ring
+    if (tower.stabilizeBuffTimer > 0) {
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(x, y, 52, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Malfunction warning halo
+    if (tower.isMalfunctioning) {
+      const warnAlpha = 0.45 + 0.4 * Math.sin(elapsed * 10);
+      ctx.strokeStyle = `rgba(244, 63, 94, ${warnAlpha.toFixed(2)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, 54, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Tower name & stability bar below plinth
+    ctx.fillStyle = tower.isMalfunctioning ? '#fda4af' : (inRange ? '#6ee7b7' : '#f1f5f9');
     ctx.font = '700 12px ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(tower.label, x, y + 36);
+    ctx.fillText(tower.label, x, y + 34);
 
-    if (tower.umbraCoverage > 0.08 || tower.penumbraCoverage > 0.08) {
+    if (tower.stabilityEnabled) {
+      const barW = 54;
+      const barH = 5;
+      const bx = x - barW * 0.5;
+      const by = y + 41;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fillRect(bx, by, barW, barH);
+      const ratio = clamp(tower.stability / 100, 0, 1);
+      ctx.fillStyle = tower.stability < 30 ? '#f43f5e' : (tower.stability < 60 ? '#fbbf24' : '#34d399');
+      ctx.fillRect(bx, by, barW * ratio, barH);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, barW, barH);
+    }
+
+    if (tower.isMalfunctioning) {
+      ctx.fillStyle = '#fb7185';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.fillText(`FAULT ${tower.malfunctionTimer.toFixed(1)}s`, x, y + 58);
+    } else if (tower.umbraCoverage > 0.08 || tower.penumbraCoverage > 0.08) {
       const isU = tower.umbraCoverage > 0.08;
       const pct = Math.round((isU ? tower.umbraCoverage : tower.penumbraCoverage) * 100);
       ctx.fillStyle = isU ? '#fb7185' : '#fbbf24';
       ctx.font = '700 10px ui-monospace, monospace';
-      ctx.fillText(`${isU ? 'UMBRA' : 'PENUMBRA'} ${pct}%`, x, y + 50);
+      ctx.fillText(`${isU ? 'UMBRA' : 'PENUMBRA'} ${pct}%`, x, y + 58);
     }
 
     ctx.restore();

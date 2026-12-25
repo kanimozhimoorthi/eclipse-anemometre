@@ -72,6 +72,7 @@ export function bootApp() {
       spatialGradient: 0.08,
     });
     game.setTowers(createInteractiveTowers());
+    game.setResources(3);
     game.setState(GameState.PLAYING);
   };
 
@@ -146,6 +147,9 @@ export function bootApp() {
         ui.refreshHud();
       } else if (key === 'arrowright' || key === 'arrowdown') {
         game.cycleSelectedTower(1);
+        ui.refreshHud();
+      } else if (key === ' ') {
+        game.activateStabilizationOnSelected();
         ui.refreshHud();
       }
     },
