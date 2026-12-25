@@ -651,6 +651,51 @@ input[type="range"] {
   text-align: center;
 }
 
+.hud-bottom-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  max-width: min(760px, calc(100% - 340px));
+  padding: 9px 14px;
+  border-radius: 14px;
+  pointer-events: auto;
+}
+
+.hud-objective-info {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hud-objective-text {
+  font-size: 0.8rem;
+  color: var(--silver-trim);
+}
+
+.objective-progress-track {
+  height: 7px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.objective-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--wind-cyan), var(--ok-emerald));
+  transition: width 0.12s linear;
+}
+
+@media (max-width: 920px) {
+  .hud-bottom-bar {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
 @media (max-width: 768px) {
   .tower-panel {
     align-self: stretch;

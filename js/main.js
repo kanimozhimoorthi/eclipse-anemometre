@@ -1,6 +1,6 @@
 /**
  * Eclipse Anemometer — Application Entry Point
- * Wires Renderer, InputManager, AudioSystem, UIManager, and Game loop.
+ * Wires Renderer, InputManager, AudioSystem, Physics Subsystems, LevelManager, UIManager, and Game loop.
  */
 
 import { Game, GameState } from './game.js';
@@ -8,11 +8,11 @@ import { Renderer } from './renderer.js';
 import { InputManager } from './input.js';
 import { AudioSystem } from './audio.js';
 import { UIManager } from './ui.js';
-import { Tower } from './tower.js';
 import { WindSystem } from './windSystem.js';
 import { TideSystem } from './tideSystem.js';
 import { EclipseSystem } from './eclipseSystem.js';
 import { NetworkSystem } from './networkSystem.js';
+import { LevelManager } from './levelManager.js';
 import { pointInCircle, distance } from './collision.js';
 
 export function bootApp() {
@@ -25,64 +25,33 @@ export function bootApp() {
   const input = new InputManager(canvas, renderer);
   const audio = new AudioSystem();
   const game = new Game({ renderer, input });
-  const tideSystem = new TideSystem({ enabled: true, ebbDuration: 18, floodDuration: 18, transitionDuration: 3.5 });
-  const windSystem = new WindSystem({
-    baseSpeed: 44,
-    ebbDirectionRad: 0,
-    floodDirectionRad: Math.PI,
-    gustAmplitude: 2.5,
-    spatialGradient: 0.08,
-  });
-  const eclipseSystem = new EclipseSystem({
-    enabled: true,
-    zones: [{ originX: 640, originY: 482, rx: 320, ry: 55, speed: 0.35, phase: 1.1, penumbraRadius: 175, umbraRadius: 82 }],
-  });
+
+  const tideSystem = new TideSystem({ enabled: false });
+  const windSystem = new WindSystem({ baseSpeed: 42 });
+  const eclipseSystem = new EclipseSystem({ enabled: false, zones: [] });
   const networkSystem = new NetworkSystem();
+  const levelManager = new LevelManager({ game, audio });
+
   game.setTideSystem(tideSystem);
   game.setEclipseSystem(eclipseSystem);
   game.setNetworkSystem(networkSystem);
   game.setWindSystem(windSystem);
+  game.setLevelManager(levelManager);
+
   game.registerSystem(tideSystem);
   game.registerSystem(eclipseSystem);
   game.registerSystem(networkSystem);
   game.registerSystem(windSystem);
-
-  const createInteractiveTowers = () => [
-    new Tower({ id: 1, label: 'T-01 NORTH', x: 395, y: 450, mastHeight: 80, targetSpeed: 48, initialSpeed: 38, sensitivity: 1.0 }),
-    new Tower({ id: 2, label: 'T-02 CENTRAL', x: 640, y: 525, mastHeight: 80, targetSpeed: 54, initialSpeed: 44, sensitivity: 1.0 }),
-    new Tower({ id: 3, label: 'T-03 EAST', x: 885, y: 460, mastHeight: 80, targetSpeed: 50, initialSpeed: 46, sensitivity: 1.0 }),
-  ];
-
-  const startObservatorySession = () => {
-    game.skyTint = 'night';
-    tideSystem.configure({ enabled: true, ebbDuration: 18, floodDuration: 18, transitionDuration: 3.5 });
-    eclipseSystem.configure({
-      enabled: true,
-      zones: [{ originX: 640, originY: 482, rx: 320, ry: 55, speed: 0.35, phase: 1.1, penumbraRadius: 175, umbraRadius: 82 }],
-    });
-    networkSystem.configure([
-      { from: 1, to: 2, weight: 0.28, bidirectional: true },
-      { from: 2, to: 3, weight: 0.28, bidirectional: true },
-    ]);
-    windSystem.configure({
-      baseSpeed: 44,
-      ebbDirectionRad: 0,
-      floodDirectionRad: Math.PI,
-      gustAmplitude: 2.5,
-      spatialGradient: 0.08,
-    });
-    game.setTowers(createInteractiveTowers());
-    game.setResources(3);
-    game.setState(GameState.PLAYING);
-  };
+  game.registerSystem(levelManager);
 
   const ui = new UIManager({
     game,
     audio,
-    onStartLevel: () => startObservatorySession(),
+    onStartLevel: (levelId) => levelManager.loadLevel(levelId),
+    onCalibrate: () => levelManager.recordAdjustment(),
   });
 
-  // Periodic HUD refresh during active gameplay
+  // Refresh HUD during active gameplay
   game.registerSystem({
     update: () => {
       ui.refreshHud();
@@ -99,10 +68,10 @@ export function bootApp() {
         if (pointInCircle(wx, wy, tower.x, tower.y, 56) || pointInCircle(wx, wy, tower.x, tower.y - tower.mastHeight * 0.6, 56)) {
           game.selectTower(tower.id);
           audio.playClick();
-          // Drag near outer vane ring rotates vane directly
           if (distance(wx, wy, tower.x, tower.y) >= 24) {
             draggingVaneTower = tower;
             tower.setVaneAngle(Math.atan2(wy - tower.y, wx - tower.x));
+            levelManager.recordAdjustment();
           }
           ui.refreshHud();
           break;
@@ -138,10 +107,14 @@ export function bootApp() {
 
       if (key === 'a' && tower) {
         tower.adjustSensitivity(-0.05);
+        levelManager.recordAdjustment();
         ui.refreshHud();
       } else if (key === 'd' && tower) {
         tower.adjustSensitivity(0.05);
+        levelManager.recordAdjustment();
         ui.refreshHud();
+      } else if (key === 'r') {
+        levelManager.restartLevel();
       } else if (key === 'arrowleft' || key === 'arrowup') {
         game.cycleSelectedTower(-1);
         ui.refreshHud();
@@ -149,7 +122,10 @@ export function bootApp() {
         game.cycleSelectedTower(1);
         ui.refreshHud();
       } else if (key === ' ') {
-        game.activateStabilizationOnSelected();
+        const res = game.activateStabilizationOnSelected();
+        if (!res.ok && res.reason === 'unneeded') {
+          levelManager.recordWastedStabilization();
+        }
         ui.refreshHud();
       }
     },
@@ -165,11 +141,15 @@ export function bootApp() {
   handleResize();
   game.start();
 
-  if (window.location.search.includes('scene=world')) {
-    startObservatorySession();
+  const params = new URLSearchParams(window.location.search);
+  const previewLvl = Number(params.get('level'));
+  if (previewLvl >= 1) {
+    levelManager.loadLevel(previewLvl);
+  } else if (params.get('scene') === 'world') {
+    levelManager.loadLevel(1);
   }
 
-  window.__eclipseApp = { game, renderer, input, audio, ui };
+  window.__eclipseApp = { game, renderer, input, audio, ui, levelManager };
   return window.__eclipseApp;
 }
 

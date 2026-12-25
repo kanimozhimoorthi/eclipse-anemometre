@@ -42,6 +42,7 @@ export class Game {
     this.tideSystem = null;
     this.eclipseSystem = null;
     this.networkSystem = null;
+    this.levelManager = null;
     this.selectedTowerId = null;
     this.stabilizationCharges = 3;
     this.maxStabilizationCharges = 3;
@@ -98,6 +99,10 @@ export class Game {
 
   setNetworkSystem(networkSystem) {
     this.networkSystem = networkSystem;
+  }
+
+  setLevelManager(levelManager) {
+    this.levelManager = levelManager;
   }
 
   setResources(charges) {

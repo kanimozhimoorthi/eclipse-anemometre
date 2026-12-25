@@ -60,6 +60,7 @@ export class UIManager {
     bindNav('btn-howto-back', () => this.game.setState(GameState.MENU));
     bindNav('btn-settings-back', () => this.game.setState(GameState.MENU));
     bindNav('btn-hud-menu', () => this.game.setState(GameState.MENU));
+    bindNav('btn-hud-restart', () => this.game.levelManager?.restartLevel());
 
     bindNav('btn-sound-toggle', () => {
       this.audio?.toggleMute();
@@ -173,6 +174,41 @@ export class UIManager {
 
     const syncEl = document.getElementById('hud-sync-count');
     if (syncEl) syncEl.textContent = `Synced: ${syncedCount}/${towers.length}`;
+
+    const lm = this.game.levelManager;
+    if (lm && lm.currentLevel) {
+      const stageEl = document.getElementById('hud-stage-label');
+      if (stageEl) stageEl.textContent = `${lm.currentLevel.code} — ${lm.currentLevel.title.toUpperCase()}`;
+
+      const timerEl = document.getElementById('hud-timer-readout');
+      if (timerEl) {
+        const secs = Math.ceil(lm.remainingTime);
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        timerEl.textContent = `Time: ${mm}:${ss}`;
+        timerEl.classList.toggle('is-warning', secs <= 20);
+      }
+
+      const objEl = document.getElementById('hud-objective-text');
+      if (objEl) objEl.textContent = lm.currentLevel.objectiveText;
+
+      const fillEl = document.getElementById('hud-objective-fill');
+      if (fillEl) fillEl.style.width = `${Math.round(lm.objectiveProgress * 100)}%`;
+
+      const holdEl = document.getElementById('hud-hold-readout');
+      if (holdEl) {
+        const holdMax = lm.getHoldDuration();
+        const extra = [];
+        const req = lm.currentLevel.completion || {};
+        if ((req.requiredTideCycles ?? 0) > 0) {
+          extra.push(`Cycles: ${this.game.tideSystem?.completedCycles ?? 0}/${req.requiredTideCycles}`);
+        }
+        if ((req.requiredEclipsePasses ?? 0) > 0) {
+          extra.push(`Passes: ${this.game.eclipseSystem?.passCount ?? 0}/${req.requiredEclipsePasses}`);
+        }
+        holdEl.textContent = [`Hold: ${lm.syncHoldTimer.toFixed(1)}/${holdMax.toFixed(1)}s`, ...extra].join(' • ');
+      }
+    }
 
     const windEl = document.getElementById('hud-wind-readout');
     if (windEl && this.game.windSystem) {

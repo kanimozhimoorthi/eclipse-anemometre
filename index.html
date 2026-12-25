@@ -172,11 +172,13 @@
       <!-- GAMEPLAY HUD & CALIBRATION SIDE PANEL -->
       <section id="screen-hud" class="ui-overlay hud-overlay hidden" aria-hidden="true">
         <div class="hud-top-bar glass-panel">
-          <span class="hud-chip" id="hud-stage-label">OBSERVATORY STAGE</span>
-          <span class="hud-chip" id="hud-wind-readout">Wind: 44 kt E</span>
-          <span class="hud-chip" id="hud-tide-readout">Tide: EBB (20.0s)</span>
+          <span class="hud-chip" id="hud-stage-label">LEVEL 01 — FIRST LIGHT</span>
+          <span class="hud-chip" id="hud-timer-readout">Time: 02:00</span>
+          <span class="hud-chip" id="hud-wind-readout">Wind: 42 kt E</span>
+          <span class="hud-chip" id="hud-tide-readout">Tide: STEADY EBB</span>
           <span class="hud-chip" id="hud-eclipse-readout">Eclipse: CLEAR</span>
-          <span class="hud-chip" id="hud-sync-count">Synced: 0/0</span>
+          <span class="hud-chip" id="hud-sync-count">Synced: 0/2</span>
+          <button id="btn-hud-restart" class="btn btn-ghost btn-sm" type="button">Restart</button>
           <button id="btn-hud-menu" class="btn btn-ghost btn-sm" type="button">Main Menu</button>
         </div>
 
@@ -250,6 +252,16 @@
           </div>
           <p id="hud-feedback-toast" class="hud-feedback-toast" aria-live="polite"></p>
         </aside>
+
+        <div class="hud-bottom-bar glass-panel">
+          <div class="hud-objective-info">
+            <span id="hud-objective-text" class="hud-objective-text">Objective loading…</span>
+            <div class="objective-progress-track">
+              <div id="hud-objective-fill" class="objective-progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <span id="hud-hold-readout" class="hud-chip">Hold: 0.0/4.0s</span>
+        </div>
       </section>
 
       <!-- CONFIRM RESET MODAL -->
