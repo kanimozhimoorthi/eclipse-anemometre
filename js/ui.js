@@ -57,6 +57,7 @@ export class UIManager {
     bindNav('btn-levels-back', () => this.game.setState(GameState.MENU));
     bindNav('btn-howto-back', () => this.game.setState(GameState.MENU));
     bindNav('btn-settings-back', () => this.game.setState(GameState.MENU));
+    bindNav('btn-hud-menu', () => this.game.setState(GameState.MENU));
 
     bindNav('btn-sound-toggle', () => {
       this.audio?.toggleMute();

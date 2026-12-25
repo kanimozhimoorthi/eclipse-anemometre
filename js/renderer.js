@@ -1,6 +1,9 @@
 /**
  * HTML5 Canvas Renderer with responsive logical world mapping (1280x720).
+ * Renders sky, solar eclipse, coastal ocean horizon, observatory dome, balcony deck, and anemometer towers.
  */
+
+import { GameState } from './game.js';
 
 export const WORLD_WIDTH = 1280;
 export const WORLD_HEIGHT = 720;
@@ -24,9 +27,9 @@ export class Renderer {
       worldHeight: WORLD_HEIGHT,
     };
 
-    this.stars = Array.from({ length: 92 }, (_, i) => ({
+    this.stars = Array.from({ length: 96 }, (_, i) => ({
       x: ((i * 197 + 43) % 1000) / 1000 * WORLD_WIDTH,
-      y: ((i * 313 + 79) % 1000) / 1000 * WORLD_HEIGHT * 0.64,
+      y: ((i * 313 + 79) % 1000) / 1000 * WORLD_HEIGHT * 0.56,
       r: (i % 3) * 0.55 + 0.65,
       phase: (i * 0.71) % (Math.PI * 2),
       speed: 0.7 + (i % 5) * 0.25,
@@ -69,11 +72,16 @@ export class Renderer {
     ctx.translate(this.viewport.offsetX, this.viewport.offsetY);
     ctx.scale(this.viewport.scale, this.viewport.scale);
 
-    this._drawStarfield(ctx, game.elapsed);
-    this._drawCelestialEclipse(ctx, game.elapsed);
+    this._drawStarfield(ctx, game.elapsed, game.skyTint);
+    this._drawCelestialEclipse(ctx, game.elapsed, game.skyTint);
 
-    if (game.environmentLayer) {
-      game.environmentLayer(ctx, game);
+    const inWorld = game.state !== GameState.MENU &&
+      game.state !== GameState.LEVEL_SELECT &&
+      game.state !== GameState.HOW_TO_PLAY &&
+      game.state !== GameState.SETTINGS;
+
+    if (inWorld) {
+      this._drawObservatoryWorld(ctx, game);
     } else {
       this._drawMenuObservatoryPreview(ctx, game.elapsed);
     }
@@ -98,9 +106,13 @@ export class Renderer {
     );
     const theme = game.skyTint || 'night';
     if (theme === 'morning') {
-      sky.addColorStop(0, '#2a2a68');
-      sky.addColorStop(0.55, '#132049');
-      sky.addColorStop(1, '#080e24');
+      sky.addColorStop(0, '#334185');
+      sky.addColorStop(0.5, '#19295c');
+      sky.addColorStop(1, '#09112b');
+    } else if (theme === 'coastal') {
+      sky.addColorStop(0, '#2a225d');
+      sky.addColorStop(0.55, '#111d42');
+      sky.addColorStop(1, '#070b1e');
     } else {
       sky.addColorStop(0, '#231954');
       sky.addColorStop(0.55, '#0e1633');
@@ -110,10 +122,11 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
   }
 
-  _drawStarfield(ctx, elapsed) {
+  _drawStarfield(ctx, elapsed, skyTint) {
+    const dim = skyTint === 'morning' ? 0.35 : 1;
     for (let i = 0; i < this.stars.length; i += 1) {
       const s = this.stars[i];
-      const twinkle = 0.42 + 0.48 * Math.sin(elapsed * s.speed + s.phase);
+      const twinkle = (0.42 + 0.48 * Math.sin(elapsed * s.speed + s.phase)) * dim;
       ctx.fillStyle = `rgba(226, 232, 240, ${twinkle.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -121,40 +134,312 @@ export class Renderer {
     }
   }
 
-  _drawCelestialEclipse(ctx, elapsed) {
-    const cx = WORLD_WIDTH * 0.5 + Math.sin(elapsed * 0.25) * 44;
-    const cy = 132 + Math.cos(elapsed * 0.2) * 8;
-    const radius = 56;
-    const pulse = 1 + Math.sin(elapsed * 1.4) * 0.045;
+  _drawCelestialEclipse(ctx, elapsed, skyTint) {
+    const cx = WORLD_WIDTH * 0.5 + Math.sin(elapsed * 0.22) * 32;
+    const cy = 112 + Math.cos(elapsed * 0.18) * 6;
+    const radius = 44;
+    const pulse = 1 + Math.sin(elapsed * 1.4) * 0.04;
 
-    const halo = ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius * 2.6 * pulse);
-    halo.addColorStop(0, 'rgba(251, 191, 36, 0.62)');
-    halo.addColorStop(0.45, 'rgba(249, 115, 22, 0.22)');
-    halo.addColorStop(1, 'rgba(6, 9, 22, 0)');
+    const halo = ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius * 2.5 * pulse);
+    if (skyTint === 'morning') {
+      halo.addColorStop(0, 'rgba(253, 224, 71, 0.72)');
+      halo.addColorStop(0.45, 'rgba(251, 191, 36, 0.25)');
+      halo.addColorStop(1, 'rgba(25, 41, 92, 0)');
+    } else {
+      halo.addColorStop(0, 'rgba(251, 191, 36, 0.62)');
+      halo.addColorStop(0.45, 'rgba(249, 115, 22, 0.22)');
+      halo.addColorStop(1, 'rgba(6, 9, 22, 0)');
+    }
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * 2.6 * pulse, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius * 2.5 * pulse, 0, Math.PI * 2);
     ctx.fill();
 
-    // Solar prominence ring
+    if (skyTint === 'morning') {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
     ctx.fillStyle = '#fbbf24';
     ctx.beginPath();
-    ctx.arc(cx + 3, cy - 2, radius * 1.02, 0, Math.PI * 2);
+    ctx.arc(cx + 2.5, cy - 1.5, radius * 1.02, 0, Math.PI * 2);
     ctx.fill();
 
-    // Lunar umbra disc
     ctx.fillStyle = '#070b1a';
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
   }
 
+  _drawObservatoryWorld(ctx, game) {
+    this._drawOceanHorizon(ctx, game.elapsed, game.tideVisualShift || 0);
+    this._drawObservatoryDome(ctx, game.elapsed);
+    this._drawBalconyDeck(ctx);
+
+    if (game.environmentLayer) {
+      game.environmentLayer(ctx, game);
+    }
+
+    const towers = game.towers || [];
+    for (let i = 0; i < towers.length; i += 1) {
+      this._drawTower(ctx, towers[i], game.elapsed);
+    }
+  }
+
+  _drawOceanHorizon(ctx, elapsed, tideShift = 0) {
+    const horizonY = 395;
+    const extraBottom = Math.max(WORLD_HEIGHT, (this.cssHeight - this.viewport.offsetY) / this.viewport.scale + 10);
+    const extraLeft = Math.min(0, -this.viewport.offsetX / this.viewport.scale - 10);
+    const extraWidth = Math.max(WORLD_WIDTH, this.cssWidth / this.viewport.scale + 20);
+    const seaGrad = ctx.createLinearGradient(0, horizonY, 0, WORLD_HEIGHT);
+    seaGrad.addColorStop(0, 'rgba(15, 38, 84, 0.68)');
+    seaGrad.addColorStop(0.5, 'rgba(10, 22, 52, 0.88)');
+    seaGrad.addColorStop(1, 'rgba(5, 9, 22, 0.98)');
+    ctx.fillStyle = seaGrad;
+    ctx.fillRect(extraLeft, horizonY, extraWidth, extraBottom - horizonY);
+
+    // Horizon line glow
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(extraLeft, horizonY);
+    ctx.lineTo(extraLeft + extraWidth, horizonY);
+    ctx.stroke();
+
+    // Gentle animated tidal crests
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.lineWidth = 1.4;
+    for (let row = 0; row < 4; row += 1) {
+      const y = horizonY + 18 + row * 16;
+      const offset = ((elapsed * (22 + row * 6) + tideShift) % 120) - 60;
+      ctx.beginPath();
+      for (let x = extraLeft - 60; x <= extraLeft + extraWidth + 60; x += 60) {
+        const wy = y + Math.sin((x + offset) * 0.03 + row) * 3;
+        if (x === -60) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _drawObservatoryDome(ctx, elapsed) {
+    const cx = WORLD_WIDTH * 0.5;
+    const baseY = 398;
+
+    ctx.save();
+    // Main grand astronomical cupola silhouette behind the balcony
+    const domeGrad = ctx.createLinearGradient(cx, 175, cx, baseY);
+    domeGrad.addColorStop(0, '#1e2752');
+    domeGrad.addColorStop(0.6, '#121a3c');
+    domeGrad.addColorStop(1, '#0c122d');
+    ctx.fillStyle = domeGrad;
+    ctx.beginPath();
+    ctx.arc(cx, baseY, 176, Math.PI, Math.PI * 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dome shutter ribs
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+    ctx.lineWidth = 1.5;
+    for (const rx of [-115, -55, 0, 55, 115]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + rx * 0.2, 224);
+      ctx.quadraticCurveTo(cx + rx * 0.9, 300, cx + rx, baseY);
+      ctx.stroke();
+    }
+
+    // Telescope aperture & warm instrument glow
+    ctx.fillStyle = '#070b1a';
+    ctx.beginPath();
+    ctx.roundRect(cx - 26, 224, 52, 86, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+    ctx.stroke();
+
+    // Subtle beacon pulse at dome apex
+    const beaconAlpha = 0.45 + 0.35 * Math.sin(elapsed * 2.2);
+    ctx.fillStyle = `rgba(251, 191, 36, ${beaconAlpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(cx, 218, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Side observatory wings
+    ctx.fillStyle = '#0c132e';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+    ctx.beginPath();
+    ctx.roundRect(cx - 320, 344, 150, 54, [10, 0, 0, 0]);
+    ctx.roundRect(cx + 170, 344, 150, 54, [0, 10, 0, 0]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawBalconyDeck(ctx) {
+    const cx = WORLD_WIDTH * 0.5;
+    const cy = 490;
+    const rx = 490;
+    const ry = 175;
+
+    ctx.save();
+    // Under-balcony shadow apron
+    ctx.fillStyle = 'rgba(4, 7, 18, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 20, rx + 8, ry + 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main observatory balcony terrace surface
+    const deckGrad = ctx.createRadialGradient(cx, cy - 40, 40, cx, cy, rx);
+    deckGrad.addColorStop(0, '#1e294f');
+    deckGrad.addColorStop(0.68, '#121b39');
+    deckGrad.addColorStop(1, '#0b1128');
+    ctx.fillStyle = deckGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer silver/cyan balustrade rim
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Concentric calibration rings on stone deck
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.lineWidth = 1.2;
+    for (const factor of [0.78, 0.54, 0.3]) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * factor, ry * factor, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Radial deck azimuth spokes
+    for (let i = 0; i < 8; i += 1) {
+      const a = (Math.PI * 2 * i) / 8;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * rx * 0.2, cy + Math.sin(a) * ry * 0.2);
+      ctx.lineTo(cx + Math.cos(a) * rx * 0.96, cy + Math.sin(a) * ry * 0.96);
+      ctx.stroke();
+    }
+
+    // Cardinal direction deck inscriptions
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.42)';
+    ctx.font = '600 13px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', cx, cy - ry + 18);
+    ctx.fillText('S', cx, cy + ry - 18);
+    ctx.fillText('W', cx - rx + 26, cy);
+    ctx.fillText('E', cx + rx - 26, cy);
+
+    ctx.restore();
+  }
+
+  _drawTower(ctx, tower, elapsed) {
+    const { x, y, mastHeight } = tower;
+    const hubY = y - mastHeight;
+
+    ctx.save();
+    // Base mounting shadow
+    ctx.fillStyle = 'rgba(4, 7, 18, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 34, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Alloy mounting plinth
+    ctx.fillStyle = '#182449';
+    ctx.strokeStyle = tower.selected ? '#fbbf24' : 'rgba(203, 213, 225, 0.48)';
+    ctx.lineWidth = tower.selected ? 2.6 : 1.6;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 28, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Selection halo ring
+    if (tower.selected || tower.hovered) {
+      const pulse = 1 + Math.sin(elapsed * 4) * 0.05;
+      ctx.strokeStyle = tower.selected ? 'rgba(251, 191, 36, 0.85)' : 'rgba(56, 189, 248, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 42 * pulse, 16 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Tapered tower lattice mast
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y);
+    ctx.lineTo(x - 3, hubY);
+    ctx.moveTo(x + 10, y);
+    ctx.lineTo(x + 3, hubY);
+    ctx.stroke();
+
+    // Lattice cross struts
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1.4;
+    for (let step = 0.25; step < 0.9; step += 0.25) {
+      const sy = y - mastHeight * step;
+      const halfW = 10 - 7 * step;
+      ctx.beginPath();
+      ctx.moveTo(x - halfW, sy);
+      ctx.lineTo(x + halfW, sy);
+      ctx.stroke();
+    }
+
+    // Rotating 4-cup anemometer head
+    ctx.save();
+    ctx.translate(x, hubY);
+    ctx.rotate(tower.rotorAngle);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2.2;
+    for (let b = 0; b < 4; b += 1) {
+      const angle = (Math.PI * 0.5) * b;
+      const bx = Math.cos(angle) * 24;
+      const by = Math.sin(angle) * 24;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      ctx.fillStyle = b % 2 === 0 ? '#38bdf8' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(bx, by, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#070b1a';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.2;
+    }
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Tower code label
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = '700 12px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(tower.label, x, y + 25);
+
+    ctx.restore();
+  }
+
   _drawMenuObservatoryPreview(ctx, elapsed) {
-    // Distant sea horizon & gentle tide shimmer
     const tideShift = Math.sin(elapsed * 0.9) * 14;
     const seaGrad = ctx.createLinearGradient(0, 520, 0, WORLD_HEIGHT);
     seaGrad.addColorStop(0, 'rgba(14, 29, 68, 0.45)');
@@ -162,7 +447,6 @@ export class Renderer {
     ctx.fillStyle = seaGrad;
     ctx.fillRect(0, 530, WORLD_WIDTH, WORLD_HEIGHT - 530);
 
-    // Observatory dome balcony deck silhouette
     ctx.save();
     ctx.fillStyle = 'rgba(12, 18, 43, 0.85)';
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
@@ -175,7 +459,6 @@ export class Renderer {
     ctx.fill();
     ctx.stroke();
 
-    // Sweeping wind indicator ribbons
     for (let i = 0; i < 4; i += 1) {
       const y = 340 + i * 52;
       const offset = ((elapsed * (90 + i * 18) + i * 260) % (WORLD_WIDTH + 240)) - 120;
@@ -187,7 +470,6 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Two rotating menu silhouette anemometer towers flanking the balcony
     const menuTowers = [
       { x: 205, y: 555, h: 120, speed: 2.2 },
       { x: 1075, y: 555, h: 120, speed: -2.5 },
@@ -196,7 +478,6 @@ export class Renderer {
     ];
 
     for (const t of menuTowers) {
-      // Mast
       ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -204,13 +485,11 @@ export class Renderer {
       ctx.lineTo(t.x, t.y - t.h);
       ctx.stroke();
 
-      // Base ring
       ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
       ctx.beginPath();
       ctx.ellipse(t.x, t.y + 4, 26, 9, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rotating 4-cup rotor
       const rotorY = t.y - t.h;
       const angle = elapsed * t.speed + tideShift * 0.01;
       ctx.save();

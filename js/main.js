@@ -8,6 +8,7 @@ import { Renderer } from './renderer.js';
 import { InputManager } from './input.js';
 import { AudioSystem } from './audio.js';
 import { UIManager } from './ui.js';
+import { Tower } from './tower.js';
 
 export function bootApp() {
   const canvas = document.getElementById('game-canvas');
@@ -20,12 +21,22 @@ export function bootApp() {
   const audio = new AudioSystem();
   const game = new Game({ renderer, input });
 
+  const createPreviewTowers = () => [
+    new Tower({ id: 1, label: 'T-01 NORTH', x: 420, y: 455, mastHeight: 78, initialSpeed: 42 }),
+    new Tower({ id: 2, label: 'T-02 SOUTH', x: 860, y: 490, mastHeight: 78, initialSpeed: 54 }),
+  ];
+
+  const startObservatoryPreview = () => {
+    game.skyTint = 'morning';
+    game.setTowers(createPreviewTowers());
+    game.setState(GameState.PLAYING);
+  };
+
   const ui = new UIManager({
     game,
     audio,
     onStartLevel: () => {
-      // Campaign gameplay world starts in upcoming milestones; open Level Select cleanly for now
-      game.setState(GameState.LEVEL_SELECT);
+      startObservatoryPreview();
     },
   });
 
@@ -51,6 +62,11 @@ export function bootApp() {
 
   handleResize();
   game.start();
+
+  // Optional automated preview hook (?scene=world) for visual inspection
+  if (window.location.search.includes('scene=world')) {
+    startObservatoryPreview();
+  }
 
   window.__eclipseApp = { game, renderer, input, audio, ui };
   return window.__eclipseApp;

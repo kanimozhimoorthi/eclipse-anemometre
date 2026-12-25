@@ -170,7 +170,12 @@
       </section>
 
       <!-- PLACEHOLDER HUD SHELL FOR STATE TRANSITION -->
-      <section id="screen-hud" class="ui-overlay hidden" aria-hidden="true"></section>
+      <section id="screen-hud" class="ui-overlay hud-overlay hidden" aria-hidden="true">
+        <div class="hud-top-bar glass-panel">
+          <span class="hud-chip">OBSERVATORY STAGE</span>
+          <button id="btn-hud-menu" class="btn btn-ghost btn-sm" type="button">Main Menu</button>
+        </div>
+      </section>
 
       <!-- CONFIRM RESET MODAL -->
       <div id="confirm-reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-reset-title">

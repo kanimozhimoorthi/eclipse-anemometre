@@ -37,9 +37,15 @@ export class Game {
     this._running = false;
 
     this.systems = [];
+    this.towers = [];
+    this.tideVisualShift = 0;
     this.stateListeners = new Set();
     this.environmentLayer = null;
     this._ambientEmitTimer = 0;
+  }
+
+  setTowers(towers) {
+    this.towers = towers || [];
   }
 
   registerSystem(system) {
@@ -117,6 +123,9 @@ export class Game {
       this.simElapsed += dt;
       for (let i = 0; i < this.systems.length; i += 1) {
         this.systems[i].update?.(dt, this);
+      }
+      for (let i = 0; i < this.towers.length; i += 1) {
+        this.towers[i].updateVisual(dt);
       }
     }
   }
