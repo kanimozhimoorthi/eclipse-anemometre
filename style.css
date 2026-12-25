@@ -499,6 +499,22 @@ input[type="range"] {
   color: var(--wind-cyan);
 }
 
+.hud-chip.is-warning {
+  color: var(--eclipse-orange);
+}
+
+@media (max-width: 768px) {
+  .hud-top-bar {
+    max-width: calc(100% - 115px);
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .hud-chip {
+    font-size: 0.7rem;
+  }
+}
+
 .tower-panel {
   align-self: flex-end;
   width: min(320px, 100%);

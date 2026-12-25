@@ -187,10 +187,11 @@ export class Renderer {
   }
 
   _drawObservatoryWorld(ctx, game) {
-    this._drawOceanHorizon(ctx, game.elapsed, game.tideVisualShift || 0);
+    this._drawOceanHorizon(ctx, game.elapsed, game.tideVisualShift || 0, game.tideSystem);
     this._drawObservatoryDome(ctx, game.elapsed);
     this._drawBalconyDeck(ctx);
     this._drawWindDirectionVectors(ctx, game);
+    this._drawTideMarker(ctx, game.tideSystem);
 
     if (game.environmentLayer) {
       game.environmentLayer(ctx, game);
@@ -274,19 +275,28 @@ export class Renderer {
     ctx.restore();
   }
 
-  _drawOceanHorizon(ctx, elapsed, tideShift = 0) {
-    const horizonY = 395;
+  _drawOceanHorizon(ctx, elapsed, tideShift = 0, tideSystem = null) {
+    const tideRise = tideSystem ? tideSystem.tideLevel * 14 : 0;
+    const horizonY = 395 - tideRise;
     const extraBottom = Math.max(WORLD_HEIGHT, (this.cssHeight - this.viewport.offsetY) / this.viewport.scale + 10);
     const extraLeft = Math.min(0, -this.viewport.offsetX / this.viewport.scale - 10);
     const extraWidth = Math.max(WORLD_WIDTH, this.cssWidth / this.viewport.scale + 20);
     const seaGrad = ctx.createLinearGradient(0, horizonY, 0, WORLD_HEIGHT);
-    seaGrad.addColorStop(0, 'rgba(15, 38, 84, 0.68)');
-    seaGrad.addColorStop(0.5, 'rgba(10, 22, 52, 0.88)');
-    seaGrad.addColorStop(1, 'rgba(5, 9, 22, 0.98)');
+    if (tideSystem && tideSystem.blendFactor > 0.5) {
+      seaGrad.addColorStop(0, 'rgba(34, 46, 94, 0.72)');
+      seaGrad.addColorStop(0.5, 'rgba(18, 28, 62, 0.9)');
+      seaGrad.addColorStop(1, 'rgba(6, 9, 22, 0.98)');
+    } else {
+      seaGrad.addColorStop(0, 'rgba(15, 38, 84, 0.68)');
+      seaGrad.addColorStop(0.5, 'rgba(10, 22, 52, 0.88)');
+      seaGrad.addColorStop(1, 'rgba(5, 9, 22, 0.98)');
+    }
     ctx.fillStyle = seaGrad;
     ctx.fillRect(extraLeft, horizonY, extraWidth, extraBottom - horizonY);
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.strokeStyle = tideSystem && tideSystem.warningActive
+      ? 'rgba(249, 115, 22, 0.45)'
+      : 'rgba(56, 189, 248, 0.25)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(extraLeft, horizonY);
@@ -294,11 +304,13 @@ export class Renderer {
     ctx.stroke();
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.strokeStyle = tideSystem && tideSystem.blendFactor > 0.5
+      ? 'rgba(251, 191, 36, 0.18)'
+      : 'rgba(56, 189, 248, 0.16)';
     ctx.lineWidth = 1.4;
     for (let row = 0; row < 4; row += 1) {
       const y = horizonY + 18 + row * 16;
-      const offset = ((elapsed * (22 + row * 6) + tideShift) % 120) - 60;
+      const offset = ((tideShift * (1 + row * 0.2)) % 120 + 120) % 120 - 60;
       ctx.beginPath();
       for (let x = extraLeft - 60; x <= extraLeft + extraWidth + 60; x += 60) {
         const wy = y + Math.sin((x + offset) * 0.03 + row) * 3;
@@ -307,6 +319,37 @@ export class Renderer {
       }
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  _drawTideMarker(ctx, tideSystem) {
+    if (!tideSystem || !tideSystem.enabled) return;
+    const x = 148;
+    const y = 415;
+    const barW = 14;
+    const barH = 72;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 16, 38, 0.85)';
+    ctx.strokeStyle = tideSystem.warningActive ? '#f97316' : 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x - 24, y - 48, 48, 108, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.fillRect(x - barW * 0.5, y - barH * 0.5, barW, barH);
+
+    const fillH = Math.max(8, barH * tideSystem.tideLevel);
+    ctx.fillStyle = tideSystem.phase === 'flood' ? '#fbbf24' : '#38bdf8';
+    ctx.fillRect(x - barW * 0.5, y + barH * 0.5 - fillH, barW, fillH);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 10px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(tideSystem.phase.toUpperCase(), x, y - 38);
+    ctx.fillText(`${tideSystem.countdown.toFixed(1)}s`, x, y + 51);
     ctx.restore();
   }
 

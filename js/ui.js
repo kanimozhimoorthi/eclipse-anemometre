@@ -173,6 +173,15 @@ export class UIManager {
       windEl.textContent = `Wind: ${Math.round(ws.currentSpeed)} kt ${ws.compassBearing} (${ws.phase.toUpperCase()})`;
     }
 
+    const tideEl = document.getElementById('hud-tide-readout');
+    if (tideEl && this.game.tideSystem) {
+      const ts = this.game.tideSystem;
+      tideEl.textContent = ts.enabled
+        ? `Tide: ${ts.phase.toUpperCase()} (${ts.countdown.toFixed(1)}s → ${ts.nextPhase.toUpperCase()})`
+        : 'Tide: STEADY EBB';
+      tideEl.classList.toggle('is-warning', ts.warningActive);
+    }
+
     const t = this.game.selectedTower;
     if (!t) return;
 

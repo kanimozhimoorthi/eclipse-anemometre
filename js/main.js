@@ -10,6 +10,7 @@ import { AudioSystem } from './audio.js';
 import { UIManager } from './ui.js';
 import { Tower } from './tower.js';
 import { WindSystem } from './windSystem.js';
+import { TideSystem } from './tideSystem.js';
 import { pointInCircle, distance } from './collision.js';
 
 export function bootApp() {
@@ -22,13 +23,17 @@ export function bootApp() {
   const input = new InputManager(canvas, renderer);
   const audio = new AudioSystem();
   const game = new Game({ renderer, input });
+  const tideSystem = new TideSystem({ enabled: true, ebbDuration: 18, floodDuration: 18, transitionDuration: 3.5 });
   const windSystem = new WindSystem({
     baseSpeed: 44,
     ebbDirectionRad: 0,
+    floodDirectionRad: Math.PI,
     gustAmplitude: 2.5,
     spatialGradient: 0.08,
   });
+  game.setTideSystem(tideSystem);
   game.setWindSystem(windSystem);
+  game.registerSystem(tideSystem);
   game.registerSystem(windSystem);
 
   const createInteractiveTowers = () => [
@@ -37,10 +42,12 @@ export function bootApp() {
   ];
 
   const startObservatorySession = () => {
-    game.skyTint = 'morning';
+    game.skyTint = 'coastal';
+    tideSystem.configure({ enabled: true, ebbDuration: 18, floodDuration: 18, transitionDuration: 3.5 });
     windSystem.configure({
       baseSpeed: 44,
       ebbDirectionRad: 0,
+      floodDirectionRad: Math.PI,
       gustAmplitude: 2.5,
       spatialGradient: 0.08,
     });
